@@ -22,7 +22,7 @@ jobs:
         env: {QT_QPA_PLATFORM: offscreen}
       - name: Program
         run: |
-          pyinstaller --noconfirm --windowed --name hairportweave --paths . --hidden-import PySide6.QtSvg --collect-submodules hairportweave.games --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --add-data hairportweave/hairportweave.svg:hairportweave --add-data hairportweave/hairportweave.qss:hairportweave --add-data hairportweave/check.svg:hairportweave packaging/launch.py
+          pyinstaller --noconfirm --windowed --name hairportweave --paths . --hidden-import PySide6.QtSvg --hidden-import hairportweave.games.sims4 --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --add-data hairportweave/hairportweave.svg:hairportweave --add-data hairportweave/hairportweave.qss:hairportweave --add-data hairportweave/check.svg:hairportweave packaging/launch.py
           packaging/slim.sh
           xvfb-run -a dist/hairportweave/hairportweave --self-test
       - name: AppImage
@@ -52,7 +52,7 @@ jobs:
       - name: Program
         shell: bash
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name Hairportweave --icon packaging/hairportweave.ico --paths . --hidden-import PySide6.QtSvg --collect-submodules hairportweave.games --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --add-data "hairportweave/hairportweave.svg:hairportweave" --add-data "hairportweave/hairportweave.qss:hairportweave" --add-data "hairportweave/check.svg:hairportweave" packaging/launch.py
+          pyinstaller --noconfirm --onefile --windowed --name Hairportweave --icon packaging/hairportweave.ico --paths . --hidden-import PySide6.QtSvg --hidden-import hairportweave.games.sims4 --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --add-data "hairportweave/hairportweave.svg:hairportweave" --add-data "hairportweave/hairportweave.qss:hairportweave" --add-data "hairportweave/check.svg:hairportweave" packaging/launch.py
           r=0; dist/Hairportweave.exe --self-test --log check.txt || r=$?; cat check.txt || true; echo "code $r"; exit $r
       - uses: actions/upload-artifact@v7
         with: {name: windows, path: dist/Hairportweave.exe, if-no-files-found: error}
