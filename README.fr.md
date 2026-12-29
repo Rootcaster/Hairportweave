@@ -44,7 +44,7 @@ Le programme Windows n’est pas signé : SmartScreen peut afficher un avertisse
 3. **Choisis la coiffure.** S’il y a deux versions, prends celle en haute qualité.
 4. **Coche les races** qui doivent l’avoir, sous l’aperçu. Clique sur un nom pour la voir.
 5. **Corrige le résultat** avec les outils de droite : dégager les oreilles, décoller de la peau, déplacer, lisser, changer la taille, gommer ou enlever des mèches. Chaque race a ses propres retouches.
-6. **Place la seconde couleur**, celle des mèches de ton personnage : par mèches, sur une moitié ou du milieu aux pointes. Un pinceau en ajoute ou en retire à la main. Dans le jeu, active les mèches de ton personnage.
+6. **Place la seconde couleur**, celle des mèches de ton personnage : par mèches, sur une moitié ou du milieu aux pointes. Un pinceau en ajoute à la main, une gomme en enlève, et un pot de peinture colore une mèche entière en un clic. Dans le jeu, active les mèches de ton personnage.
 7. **Exporte le pack**, importe-le dans Penumbra, puis choisis sur ton personnage la coiffure qu’il remplace.
 
 Pour réunir plusieurs coiffures dans un seul pack, ouvre **Mes projets** et clique sur **Regrouper en un seul pack…** : un menu dans Penumbra permet ensuite de choisir.

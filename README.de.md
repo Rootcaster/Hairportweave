@@ -44,7 +44,7 @@ Das Windows-Programm ist nicht signiert: SmartScreen zeigt eventuell eine Warnun
 3. **Wähle die Frisur.** Gibt es zwei Versionen, nimm die in hoher Qualität.
 4. **Hak die Völker an**, die sie bekommen sollen, unter der Vorschau. Klicke auf einen Namen, um das Ergebnis zu sehen.
 5. **Bessere das Ergebnis nach** mit den Werkzeugen rechts: Ohren freilegen, von der Haut abheben, verschieben, glätten, Größe ändern, Strähnen radieren oder entfernen. Jedes Volk hat seine eigenen Korrekturen.
-6. **Platziere die zweite Farbe**, die Strähnchenfarbe deines Charakters: in Strähnen, auf einer Hälfte oder von der Mitte abwärts. Mit einem Pinsel fügst du von Hand etwas hinzu oder entfernst es. Schalte im Spiel die Strähnchen deines Charakters ein.
+6. **Platziere die zweite Farbe**, die Strähnchenfarbe deines Charakters: in Strähnen, auf einer Hälfte oder von der Mitte abwärts. Mit einem Pinsel fügst du von Hand etwas hinzu, mit einem Radierer entfernst du es, und ein Farbeimer färbt eine ganze Strähne mit einem Klick. Schalte im Spiel die Strähnchen deines Charakters ein.
 7. **Exportiere das Paket**, importiere es in Penumbra und wähle an deinem Charakter die Frisur, die es ersetzt.
 
 Um mehrere Frisuren in ein Paket zu legen, öffne **Meine Projekte** und klicke auf **In einem Paket zusammenfassen…**: Ein Menü in Penumbra wählt danach zwischen ihnen.

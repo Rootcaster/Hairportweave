@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 HOME = tempfile.TemporaryDirectory(); os.environ['HAIRPORTWEAVE_HOME'] = HOME.name; sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
-from hairportweave import dye, config, games, language, mdl, mod, textures, updates
+from hairportweave import dye, config, games, language, mdl, mod, retouch, textures, updates
 from hairportweave.games import fit, neutral, sims4, strands
 D = Path(HOME.name)
 
@@ -91,6 +91,20 @@ class Packs(English):
         """A hairstyle pack never replaces a face, even without the ears of the Miqo'te: the player may wear a face from another mod."""
         m = type('Pack', (), dict(group=lambda *a, **k: self.fail('nothing to add for the Miqo\'te')))(); mod.ears_group(m, [])
     def test_games(self): self.assertEqual([g.key for g in games.GAMES if g.ready], ['sims4']); self.assertTrue(all(callable(g.reader().convert) for g in games.GAMES if g.ready))
+    def test_eraser(self):
+        """It takes the colour off the triangle under it, however large, and nothing further; the older corrections give what they gave."""
+        P = np.array([[0, 1, 0], [.1, 1, 0], [0, 1.1, 0], [.1, 1.1, 0], [.3, 1, 0], [.4, 1, 0], [.3, 1.1, 0]], float); T = np.array([[0, 1, 2], [1, 3, 2], [4, 5, 6]]); H = retouch.Hair([(P, T)], '0201'); top = dye.STEPS
+        def go(l, *mode): Q, kept = H.replay(json.loads(json.dumps(l))); self.assertTrue(kept.all()); np.testing.assert_array_equal(Q, P); return H.dyed(H.touched, *mode)[0].tolist()
+        rub = dict(tool='undye', path=[[.03, 1.03, 0]], r=.005, amount=100.); full = dict(tool='dye', path=[[.05, 1.05, 0]], r=1, amount=100.)
+        self.assertEqual(go([rub], 'none', True), [0, top, top]); self.assertEqual(go([{**rub, 'mirror': True}], 'none', True), [0, top, top]); self.assertEqual(go([rub]), [0, dye.OWN, dye.OWN]); self.assertEqual(go([full, rub]), [0, top, top]); self.assertEqual(go([rub, full]), [top] * 3)
+        self.assertEqual(go([{**rub, 'tool': 'dye', 'off': True}], 'none', True), [top] * 3); self.assertEqual(go([{**rub, 'path': [[.03, 1.03, .02]]}], 'none', True), [top] * 3); self.assertFalse(dye.plain('strands', False, [rub]))
+    def test_bucket(self):
+        """Sewn in one piece, the strands are parted by the seams of the picture; a double layer goes with its strand; the other side only when it is asked for."""
+        P = np.array([[x + d, y, 0] for x in (.02, -.08) for d in (0, .02, .02, .04) for y in (1, 1.1)], float); one = np.array([[0, 1, 2], [1, 3, 2], [4, 5, 6], [5, 7, 6]]); T = np.concatenate([one, one + 8, one[:2, ::-1]]); UV = np.zeros((16, 2)); UV[:, 0] = np.repeat([.1, .2, .5, .6] * 2, 2); UV[:, 1] = np.tile([0, .5], 8)
+        P2, UV2 = np.r_[P, P[:4]], np.r_[UV, UV[:4] + .3]; T[8:] = one[:2, ::-1] + 16; H = retouch.Hair([(P2, T)], '0201', None, [UV2]); self.assertEqual(len(np.unique(H.strands())), 4); top = dye.STEPS
+        def go(l, *mode): H.replay(json.loads(json.dumps(l))); return H.dyed(H.touched, *mode)[0].tolist()
+        a = dict(tool='fill', at=[.03, 1.05, 0], amount=100.); self.assertEqual(go([a], 'none'), [top] * 2 + [0] * 6 + [top] * 2); self.assertEqual(go([{**a, 'off': True}], 'none', True), [0] * 2 + [top] * 6 + [0] * 2); self.assertEqual(go([a]), [top] * 2 + [dye.OWN] * 6 + [top] * 2)
+        self.assertEqual(go([{**a, 'mirror': True}], 'none'), [top] * 2 + [0] * 4 + [top] * 4); self.assertEqual(go([{**a, 'at': [.5, 1, 0]}], 'none'), [0] * 10); self.assertEqual(go([a, {**a, 'off': True}], 'none'), [0] * 10); self.assertFalse(dye.plain('strands', False, [a]))
     def test_brushes_follow_the_mouse(self):
         from hairportweave import own, retouch
         self.assertEqual(set(own.BRUSHES), set(retouch.RUBBED))

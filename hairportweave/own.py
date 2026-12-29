@@ -1,7 +1,7 @@
 """What is particular to this program: its colours, its measures and its sentences. The names below are read by the files shared with the other programs of the series."""
 ZOOM = .12, 3.       # height of the picture, closest and farthest
 VIEW = 0., 1., 1.       # 3D views: height of the centre, height of the picture, size of the original compared with the result
-BRUSHES = 'smooth', 'erase', 'dye'; BRUSH = 3.; TOOLS = {}; TIME = 1., 1.       # tools that follow the mouse
+BRUSHES = 'smooth', 'erase', 'dye', 'undye'; BRUSH = 3.; TOOLS = {}; TIME = 1., 1.       # tools that follow the mouse
 SHAPE_KEYS = True       # keep the spare vertices with which the game flattens the hair below a hat
 PALETTE = ('#191b22', '#272a35', '#a1523f', '#a9afc4')       # window, fields, selection, outline of the boxes
 BONES = 'c0201', 'c0201'

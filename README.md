@@ -44,7 +44,7 @@ The Windows program is not signed, so SmartScreen may warn you.
 3. **Choose the hairstyle.** If there are two versions, take the one in high quality.
 4. **Check the races** that should get it, below the preview. Click a name to see it.
 5. **Correct the result** with the tools on the right: clear the ears, lift off the skin, move, smooth, resize, erase or remove strands. Each race has its own corrections.
-6. **Place the second colour**, the one of your character’s highlights: on the strands, on one half, or from the middle down. A brush adds or removes some by hand. In the game, switch on the highlights of your character.
+6. **Place the second colour**, the one of your character’s highlights: on the strands, on one half, or from the middle down. A brush adds some by hand, an eraser takes some off, and a paint bucket colours a whole strand in one click. In the game, switch on the highlights of your character.
 7. **Export the pack**, import it into Penumbra, then choose the hairstyle it replaces on your character.
 
 To put several hairstyles in one pack, open **My projects** and click **Combine into one pack…**: a menu in Penumbra then chooses between them.

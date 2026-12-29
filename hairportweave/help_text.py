@@ -7,7 +7,7 @@ GUIDE = (
      'Hair: Clear the ears and Lift off the skin act by themselves. The other tools move, smooth or remove strands.'),
     ('Good to know', 'Below the preview, check the races that should get the hairstyle. Women and men can share it.',
      '“Replaces” chooses which hairstyle of FFXIV gives way to the new one: your character must wear that one.',
-     '“Second colour” places the highlights of your character: strands, one half, or the lower part. The colour brush then adds or removes some by hand.',
+     '“Second colour” places the highlights of your character: strands, one half, or the lower part. The colour brush then adds some by hand, and the colour eraser takes some off. The paint bucket colours a whole strand in one click; on the hairstyles of the game, it is often a larger part.',
      'Hairstyles belong to their authors and to the publishers of the games: ask before sharing a pack.'))
 
 
