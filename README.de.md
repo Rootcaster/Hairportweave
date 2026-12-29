@@ -56,7 +56,7 @@ Alles lässt sich rückgängig machen, und deine Projekte werden von selbst gesp
 - Haare können durch Hüte ragen.
 - Rasierte Seiten, die auf die Haut des Sims gemalt sind, werden nicht übernommen.
 - Die Glanzlichter werden aus dem Licht des Originalbilds berechnet.
-- Mit „Ohren entfernen“ ersetzt das Paket auch die Vanilla-Gesichter der Miqo’te. Kommt deins aus einem anderen Mod, schalte diese Option in Penumbra aus.
+- „Ohren der Miqo’te entfernen“ ändert das Gesicht nicht: Bei einem Vanilla-Gesicht bleibt die Haut in den Ohren.
 
 Die Originaldatei wird nie verändert und ein vorhandenes Paket nie überschrieben. Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am Tag fragt Hairportweave bei GitHub nach einer neuen Version: Das kannst du in den Einstellungen abschalten. Das Flatpak hat keinen Internetzugang und fragt daher nie.
 

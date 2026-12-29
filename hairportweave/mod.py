@@ -144,16 +144,9 @@ def hide_viera_ears(mod, who):
             for m in l: m.base, m.delta, m.keys = m.base[:0], m.delta[:0], []; m.set(0, np.tile(m.P.mean(0) * [0, 0, 0] + [0, m.P[:, 1].min(), 0], (m.vc, 1)))
             files[k] = mod.put(mdl.write(l, extra['bonebb']), k.split('/')[-1])
     return files
-def hide_cat_skin(mod, who):
-    """The skin inside the ears of the Miqo'te belongs to their faces: its triangles are closed on themselves, everything else stays as it is."""
-    files = {}
-    for r in who:
-        for f in races.face_numbers(r): k = f'chara/human/c{r}/obj/face/f{f:04}/model/c{r}f{f:04}_fac.mdl'; raw = sqpack.read(k); new = mdl.without(raw, 'atr_top'); files |= {k: mod.put(new, k.split('/')[-1])} if new != raw else {}
-    return files
-def ears_group(mod, cats, viera):
-    """The two choices are options of the pack: a face or ears from another mod may already take care of it."""
-    l = [(txt('Miqo’te: skin of the ears on Vanilla faces'), hide_cat_skin(mod, cats))] if cats else []; l += [(txt('Viera: Vanilla ears'), hide_viera_ears(mod, viera))] if viera else []
-    if l: mod.group(txt('Ears removed'), [mod.option(n, f) for n, f in l], text=txt('Switch off the Miqo’te one if your character has a face from another mod.'))
+def ears_group(mod, viera):
+    """An option of the pack: ears from another mod may already take care of it. Nothing for the Miqo'te: their ears are left out of the hairstyle, and their faces are never touched, since the one the player uses may come from another mod."""
+    if viera: mod.group(txt('Ears removed'), [mod.option(txt('Viera: Vanilla ears'), hide_viera_ears(mod, viera))])
 
 
 quiet = lambda t: None

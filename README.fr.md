@@ -56,7 +56,7 @@ Tu peux tout annuler, et tes projets s’enregistrent tout seuls.
 - Les cheveux peuvent traverser les chapeaux.
 - Les côtés rasés peints sur la peau du Sim ne sont pas repris.
 - Les reflets sont déduits de la lumière de l’image d’origine.
-- Avec « Enlever les oreilles », le pack remplace aussi les visages Vanilla des Miqo’tes. Si le tien vient d’un autre mod, décoche cette option dans Penumbra.
+- « Enlever les oreilles des Miqo’tes » ne modifie pas le visage : avec un visage Vanilla, la peau à l’intérieur des oreilles reste.
 
 Le fichier d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé. Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois par jour, Hairportweave demande à GitHub s’il existe une nouvelle version : tu peux le désactiver dans les réglages. Le Flatpak n’a pas accès à internet, il ne le demande donc jamais.
 

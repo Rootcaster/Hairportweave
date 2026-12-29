@@ -77,6 +77,9 @@ class Packs(English):
         names = b'chara/a_norm.tex\0hair.shpk\0\0'; raw = struct.pack('<IHHHHBBBB', 0x1030000, 0, 0, len(names), names.index(b'hair.shpk'), 1, 0, 0, 0) + bytes(4) + names + struct.pack('<4HI', 0, 0, 0, 0, 1)
         with patch.object(fit.sqpack, 'read', lambda k: raw), patch.object(fit, 'lift', lambda P, T, race: P): sims4.convert(hairstyle('Plan.package'), D / 'plan.pmp', lambda t: None)
         for m in mdl.read(mod.Mod(D / 'plan.pmp').first(fit.hair.key('0201', fit.NUMBER)))[0]: uv = m.get(4); np.testing.assert_array_equal(uv[:, :2], uv[:, 2:]); np.testing.assert_array_equal(uv[:, :2], m.get(4, 1)[:, :2])
+    def test_faces_left_alone(self):
+        """A hairstyle pack never replaces a face, even without the ears of the Miqo'te: the player may wear a face from another mod."""
+        m = type('Pack', (), dict(group=lambda *a, **k: self.fail('nothing to add for the Miqo\'te')))(); mod.ears_group(m, [])
     def test_games(self): self.assertEqual([g.key for g in games.GAMES if g.ready], ['sims4']); self.assertTrue(all(callable(g.reader().convert) for g in games.GAMES if g.ready))
 
 

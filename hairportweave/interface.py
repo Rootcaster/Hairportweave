@@ -191,14 +191,14 @@ class MainWindow(Workshop, FromMod, Window):
     def check_all(self, on): self.choices.check(list(self.choices.boxes), on)
     def point(self, t): self.choices.point(t)
     def pointed(self, t):
-        if t != self.target: self.target = t; self.tool = self.trial = self.spot = None; self.show_tools(); self.show_target()
+        if t != self.target: self.target = t; self.tool = self.trial = self.spot = None; self.show_tools(); self.show_target(); self.filling = True; self.fill_settings(self.p.of(self.item)); self.filling = False       # the picture of the hairstyle replaced follows the race
 
     def fill_settings(self, o):
         empty(self.settings); i = self.item; line = lambda t, x: self.settings.addLayout(self._line(t, x))
         if i.kind == 'hair':
             n = o['number'] or i.number; race = self.target or next(iter(o['to']), i.sources[0]); b = make_button(txt('Hairstyle {n}', n=n), self.choose_cut, help_text='Choose the hairstyle of FFXIV that gives way to the new one.'); b.setObjectName('cut'); b.setIcon(cut_icon(race, n)); b.setIconSize(QSize(56, 56)); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); line('Replaces', b); self._slider('Length', 'length', o['length'], 50, 150)
             c = QComboBox(); c.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); [c.addItem(txt(t), k) for k, t in dye.MODES]; c.setCurrentIndex(max(c.findData(o['colour']), 0)); c.setToolTip(txt('In the game, this is the colour of the highlights of your character. They must be switched on.')); c.activated.connect(lambda _, c=c: self.change('Second colour', colour=c.currentData())); line('Second colour', c)
-            for name, key, what in (('Invert', 'swap', 'The second colour goes where it was not.'), ('Remove the ears of the Miqo’te', 'bare_cats', 'For those who wear ears from another mod.'), ('Remove the ears of the Viera', 'bare_viera', 'For those who wear ears from another mod. They stay hidden with every hairstyle as long as the pack is switched on.')):
+            for name, key, what in (('Invert', 'swap', 'The second colour goes where it was not.'), ('Remove the ears of the Miqo’te', 'bare_cats', 'For those who wear ears from another mod. The face is not changed: with a Vanilla face, the skin inside the ears stays.'), ('Remove the ears of the Viera', 'bare_viera', 'For those who wear ears from another mod. They stay hidden with every hairstyle as long as the pack is switched on.')):
                 b = QCheckBox(txt(name)); b.setToolTip(txt(what)); b.setChecked(o[key]); b.toggled.connect(lambda v, k=key, t=name: self.change(t, **{k: v})); self.settings.addWidget(b)
         else:
             self._slider('Strength', 'strength', o['strength'], 10, 100); b = QCheckBox(txt('All the skin of the mod')); b.setToolTip(txt('Otherwise only what is drawn on the skin is taken.')); b.setChecked(o['whole']); b.toggled.connect(lambda v: self.change('Skin', whole=v)); self.settings.addWidget(b)
@@ -257,7 +257,9 @@ class MainWindow(Workshop, FromMod, Window):
             self._said(i); after()
         def failed(m, d): self.v2.display([], []); self.l_view.setText(''); self.wanted = None; self.show_error(txt('This preview could not be made.') + '\n\n' + m, d)
         self.run_job(work, completed, failed=failed)
-    def _said(self, i): self.l_view.setText(dict(hair=txt('The two colours of the hair are examples. The ears of the Viera and the horns are not shown.'), makeup=txt('The skin colour of your character is not shown.'), tattoo=txt('Shown on a dummy: the skin itself stays plain.'))[i.kind])
+    def _said(self, i):
+        bare = i.kind == 'hair' and self.p and self.p.of(i)['bare_cats'] and self.target in hair.CATS
+        self.l_view.setText(dict(hair=txt('The head shown is Vanilla: the skin inside its ears belongs to the face, and the pack leaves faces alone.') if bare else txt('The two colours of the hair are examples. The ears of the Viera and the horns are not shown.'), makeup=txt('The skin colour of your character is not shown.'), tattoo=txt('Shown on a dummy: the skin itself stays plain.'))[i.kind])
     def _display(self, keys):
         k, = keys; x = self.shown[k][0] if k in self.shown else []; self.v2.display(x, [q.name for q in x])
         s = self.shape_shown = self.shapes.get(k[:5]) if k else None

@@ -6,6 +6,13 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
+### Fixed
+
+- “Remove the ears of the Miqo’te” no longer replaces faces: it brought the Vanilla face back over one from another mod. Only the hairstyle changes now.
+- The picture of the hairstyle replaced follows the race shown.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -32,6 +39,7 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Tools to correct the hairstyle of each race, length setting, choice of the hairstyle replaced, 3D preview.
 - Cyberpunk 2077 and Baldur’s Gate 3 announced in the menu, not available yet.
 
-[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Rootcaster/Hairportweave/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Rootcaster/Hairportweave/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.1.0

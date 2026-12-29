@@ -129,8 +129,7 @@ class Project:
                 for a, l in groups.items():
                     still = [t for t, x in mod.add_races(m, h, a, l, o['length'], step, o['no_ears'], fixes, not o['bare_cats'], (o['colour'], o['swap'])).items() if 'still' in x]
                     if still: self.notes.append(txt('{item}: some strands will not move on their own for {races}, which do not have their bones in the game.', item=i.title(), races=', '.join(txt(races.RACES[t]) for t in still)))
-                cats, viera = ([t for t in to if o[k] and t in who] for k, who in (('bare_cats', hair.CATS), ('bare_viera', hair.VIERA))); mod.ears_group(m, cats, viera)
-                if cats: self.notes.append(txt('If your Miqo’te has a face from another mod, switch off its option in “Ears removed” in Penumbra: otherwise the Vanilla face comes back.'))
+                mod.ears_group(m, [t for t in to if o['bare_viera'] and t in hair.VIERA])
                 lost = [t for t in to if h not in cuts.numbers([t])]
                 if lost: self.notes.append(txt('{races} do not have hairstyle {n} in the game: choose another one for them.', races=', '.join(txt(races.RACES[t]) for t in lost), n=h))
             elif i.kind == 'makeup':

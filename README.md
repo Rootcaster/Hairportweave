@@ -56,7 +56,7 @@ You can undo everything, and your projects are saved by themselves.
 - Hair can go through hats.
 - Shaved sides painted on the skin of the Sim are not taken.
 - The highlights are worked out from the light of the original picture.
-- With “Remove the ears”, the pack also replaces the Vanilla faces of the Miqo’te. If yours comes from another mod, switch that option off in Penumbra.
+- “Remove the ears of the Miqo’te” does not change the face: with a Vanilla face, the skin inside the ears stays.
 
 The original file is never changed, and an existing pack is never overwritten. Everything runs on your computer. None of your files leave it. Once a day, Hairportweave asks GitHub whether there is a new version: you can turn this off in the settings. The Flatpak has no internet access, so it never asks.
 

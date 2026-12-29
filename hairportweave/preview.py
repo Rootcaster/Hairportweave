@@ -23,15 +23,15 @@ def _placed(items, centre, height):
 # ---------- head
 @lru_cache(64)
 def _bare(r, f): return textures.decode(sqpack.read(makeup.paths(r, f)['base']))
-def _usual(m, bare=False):
+def _usual(m):
     """Triangles that every character shows: not the marks, scars and scales that the player switches on."""
     k = np.ones(len(m.tris), bool)
     for a, n, names in m.subs:
-        if any(x.startswith('atr_fv') or x == 'atr_lod' or bare and x == 'atr_top' for x in names): k[a:a + n] = False
+        if any(x.startswith('atr_fv') or x == 'atr_lod' for x in names): k[a:a + n] = False
     return m.tris[k]
-def head(r, f, base=None, bare=False):
-    """bare: without the skin of the ears of the Miqo'te. base: RGBA array of its skin, the one of the game by default."""
-    flesh, iris = races.face(r, f); t = _opaque(_bare(r, f) if base is None else base); return [_item(m, (1, 1, 1), t, T=_usual(m, bare)) for m in flesh] + [_item(m, IRIS) for m in iris]
+def head(r, f, base=None):
+    """base: RGBA array of its skin, the one of the game by default."""
+    flesh, iris = races.face(r, f); t = _opaque(_bare(r, f) if base is None else base); return [_item(m, (1, 1, 1), t, T=_usual(m)) for m in flesh] + [_item(m, IRIS) for m in iris]
 @lru_cache(None)
 def _head_size(r):
     P = np.concatenate([m.P for m in races.face(r, races.face_numbers(r)[0])[0]]); eyes = np.concatenate([m.P for m in races.face(r, races.face_numbers(r)[0])[1]])[:, 1].mean(); top = P[:, 1].max(); return np.array([0, eyes, P[:, 2].mean()]), max(top - eyes, .05) * 2
@@ -66,7 +66,7 @@ class Hairstyle:
         for _, _, k, n in m.files(): first.setdefault(k, n)
         raw, wanted = (m.read(file), []) if a == b and length in (None, 1) else hair.convert(m.read(file), a, b, h, None, length, no_ears, first, ears=ears)[:2]; back = {new: old for new, old in wanted}
         def read(p): p = p.lower(); p = back.get(p, p); return m.read(first[p]) if p in first else sqpack.read(p)
-        self.b = b; self.meshes = [x for x in mdl.read(raw)[0] if x.vc]; self.colour = colour; self.bare = b in hair.CATS and not ears; self.cloth = None; self.texture = lru_cache(None)(lambda mat, c: _strands(read, mat, c))
+        self.b = b; self.meshes = [x for x in mdl.read(raw)[0] if x.vc]; self.colour = colour; self.cloth = None; self.texture = lru_cache(None)(lambda mat, c: _strands(read, mat, c))
     def corrected(self, ops):
         """(points, triangles that remain), all meshes together."""
         if self.cloth is None: self.cloth = retouch.Hair([(x.P, x.tris) for x in self.meshes], self.b, np.concatenate([retouch._ear_points(x) if self.b in hair.CATS else np.zeros(x.vc, bool) for x in self.meshes]) if self.meshes else None); self.welds = [geo.weld_vertices(x.P) for x in self.meshes]
@@ -79,7 +79,7 @@ class Hairstyle:
             for d in np.unique(much[k]).tolist(): t = self.texture(x.mat, d); r.append(RenderItem(at, x.tris[k & (much == d)], N, tuple(v / 255 for v in HAIR), UV=UV if t else None, texture=t))
         return _named(r, 'hair')
     def items(self, ops=()):
-        P, kept = self.corrected(ops); self.state = P, kept, tuple(self.cloth.touched); below = [RenderItem(i.P, i.T, i.N, i.colour) for i in _below(self.b)]; return _named(_placed(head(self.b, races.face_numbers(self.b)[0], bare=self.bare) + below, *place('hair', self.b)), 'skin') + self.strands(*self.state)
+        P, kept = self.corrected(ops); self.state = P, kept, tuple(self.cloth.touched); below = [RenderItem(i.P, i.T, i.N, i.colour) for i in _below(self.b)]; return _named(_placed(head(self.b, races.face_numbers(self.b)[0]) + below, *place('hair', self.b)), 'skin') + self.strands(*self.state)
 
 
 # ---------- makeup
