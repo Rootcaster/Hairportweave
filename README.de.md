@@ -44,7 +44,8 @@ Das Windows-Programm ist nicht signiert: SmartScreen zeigt eventuell eine Warnun
 3. **Wähle die Frisur.** Gibt es zwei Versionen, nimm die in hoher Qualität.
 4. **Hak die Völker an**, die sie bekommen sollen, unter der Vorschau. Klicke auf einen Namen, um das Ergebnis zu sehen.
 5. **Bessere das Ergebnis nach** mit den Werkzeugen rechts: Ohren freilegen, von der Haut abheben, verschieben, glätten, Größe ändern, Strähnen radieren oder entfernen. Jedes Volk hat seine eigenen Korrekturen.
-6. **Exportiere das Paket**, importiere es in Penumbra und wähle an deinem Charakter die Frisur, die es ersetzt.
+6. **Platziere die zweite Farbe**, die Strähnchenfarbe deines Charakters: in Strähnen, auf einer Hälfte oder von der Mitte abwärts. Mit einem Pinsel fügst du von Hand etwas hinzu oder entfernst es. Schalte im Spiel die Strähnchen deines Charakters ein.
+7. **Exportiere das Paket**, importiere es in Penumbra und wähle an deinem Charakter die Frisur, die es ersetzt.
 
 Alles lässt sich rückgängig machen, und deine Projekte werden von selbst gespeichert.
 
@@ -55,6 +56,7 @@ Alles lässt sich rückgängig machen, und deine Projekte werden von selbst gesp
 - Haare können durch Hüte ragen.
 - Rasierte Seiten, die auf die Haut des Sims gemalt sind, werden nicht übernommen.
 - Die Glanzlichter werden aus dem Licht des Originalbilds berechnet.
+- Mit „Ohren entfernen“ ersetzt das Paket auch die Vanilla-Gesichter der Miqo’te. Kommt deins aus einem anderen Mod, schalte diese Option in Penumbra aus.
 
 Die Originaldatei wird nie verändert und ein vorhandenes Paket nie überschrieben. Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am Tag fragt Hairportweave bei GitHub nach einer neuen Version: Das kannst du in den Einstellungen abschalten. Das Flatpak hat keinen Internetzugang und fragt daher nie.
 

@@ -125,6 +125,20 @@ def read(b):
         if own.SHAPE_KEYS and start in keys and vc: out[-1] = out[-1]._take_spares([(n, c, v) for n, c, v in keys[start] if len(c) and c.max() < ic and v.max() < vc])
     return out, dict(bonebb=bb, radius=mh[0], bones=bones, attrs=attrs)
 
+def without(b, attribute):
+    """The same file, where the parts that carry this attribute are not drawn any more: each of their triangles becomes a point. Every distance, every shape key and every other part stay as they are."""
+    out = bytearray(b); ver, stack, runtime, ndecl = struct.unpack_from('<IIIH', b, 0); strs, p = _strings(b, 0x44 + ndecl * 136); mh = struct.unpack_from(MH, b, p); meshc, attrc, subc = mh[1:4]; lods = p + 56 + mh[12] * 32; q = lods + 180 + (120 if mh[14] & 0x10 else 0); at = q; q += 36 * meshc
+    names = [strs[o:strs.index(b'\0', o)].decode() for o in struct.unpack_from(f'<{attrc}I', b, q)]; q += 4 * attrc + 20 * mh[13]
+    if attribute not in names: return b
+    bit = 1 << names.index(attribute)
+    for l in range(3):
+        L = struct.unpack_from(LOD, b, lods + 60 * l)
+        for m in range(L[0], L[0] + L[1]):
+            r = struct.unpack_from(MESH, b, at + 36 * m)
+            for k in range(r[4], r[4] + r[5]):
+                start, n, mask = struct.unpack_from('<III', b, q + 16 * k)
+                if mask & bit and n: i = np.frombuffer(b, '<u2', n, L[19] + 2 * start); out[L[19] + 2 * start:L[19] + 2 * (start + n)] = np.repeat(i[::3], 3).astype('<u2').tobytes()
+    return bytes(out)
 def write(meshes, bonebb={}):
     meshes = [m.with_spares() for m in meshes]; attrs = []; bones = []; mats = []; keys = list(dict.fromkeys(k[0] for m in meshes for k in m.keys)); values = b''; found = {k: [] for k in keys}
     for m in meshes:

@@ -44,7 +44,8 @@ The Windows program is not signed, so SmartScreen may warn you.
 3. **Choose the hairstyle.** If there are two versions, take the one in high quality.
 4. **Check the races** that should get it, below the preview. Click a name to see it.
 5. **Correct the result** with the tools on the right: clear the ears, lift off the skin, move, smooth, resize, erase or remove strands. Each race has its own corrections.
-6. **Export the pack**, import it into Penumbra, then choose the hairstyle it replaces on your character.
+6. **Place the second colour**, the one of your character’s highlights: on the strands, on one half, or from the middle down. A brush adds or removes some by hand. In the game, switch on the highlights of your character.
+7. **Export the pack**, import it into Penumbra, then choose the hairstyle it replaces on your character.
 
 You can undo everything, and your projects are saved by themselves.
 
@@ -55,6 +56,7 @@ You can undo everything, and your projects are saved by themselves.
 - Hair can go through hats.
 - Shaved sides painted on the skin of the Sim are not taken.
 - The highlights are worked out from the light of the original picture.
+- With “Remove the ears”, the pack also replaces the Vanilla faces of the Miqo’te. If yours comes from another mod, switch that option off in Penumbra.
 
 The original file is never changed, and an existing pack is never overwritten. Everything runs on your computer. None of your files leave it. Once a day, Hairportweave asks GitHub whether there is a new version: you can turn this off in the settings. The Flatpak has no internet access, so it never asks.
 

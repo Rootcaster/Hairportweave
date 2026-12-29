@@ -2,9 +2,9 @@
 from functools import lru_cache
 import numpy as np
 from PIL import Image
-from . import geo, hair, makeup, mdl, mod, races, retouch, skin, sqpack, textures
+from . import dye, geo, hair, makeup, mdl, mod, races, retouch, skin, sqpack, textures
 from .renderer import RenderItem
-DUMMY = 186, 176, 168; CLOTH = .30, .32, .36; IRIS = .24, .38, .46; HAIR = 128, 92, 66; SIDE = 1024
+DUMMY = 186, 176, 168; CLOTH = .30, .32, .36; IRIS = .24, .38, .46; HAIR = 128, 92, 66; SECOND = 205, 74, 120; SIDE = 1024
 _flat = lambda n=4: np.full((n, n, 4), (128, 128, 200, 255), 'u1')
 
 
@@ -23,27 +23,27 @@ def _placed(items, centre, height):
 # ---------- head
 @lru_cache(64)
 def _bare(r, f): return textures.decode(sqpack.read(makeup.paths(r, f)['base']))
-def _usual(m):
+def _usual(m, bare=False):
     """Triangles that every character shows: not the marks, scars and scales that the player switches on."""
     k = np.ones(len(m.tris), bool)
     for a, n, names in m.subs:
-        if any(x.startswith('atr_fv') or x == 'atr_lod' for x in names): k[a:a + n] = False
+        if any(x.startswith('atr_fv') or x == 'atr_lod' or bare and x == 'atr_top' for x in names): k[a:a + n] = False
     return m.tris[k]
-def head(r, f, base=None):
-    """base: RGBA array of its skin, the one of the game by default."""
-    flesh, iris = races.face(r, f); t = _opaque(_bare(r, f) if base is None else base); return [_item(m, (1, 1, 1), t, T=_usual(m)) for m in flesh] + [_item(m, IRIS) for m in iris]
+def head(r, f, base=None, bare=False):
+    """bare: without the skin of the ears of the Miqo'te. base: RGBA array of its skin, the one of the game by default."""
+    flesh, iris = races.face(r, f); t = _opaque(_bare(r, f) if base is None else base); return [_item(m, (1, 1, 1), t, T=_usual(m, bare)) for m in flesh] + [_item(m, IRIS) for m in iris]
 @lru_cache(None)
 def _head_size(r):
     P = np.concatenate([m.P for m in races.face(r, races.face_numbers(r)[0])[0]]); eyes = np.concatenate([m.P for m in races.face(r, races.face_numbers(r)[0])[1]])[:, 1].mean(); top = P[:, 1].max(); return np.array([0, eyes, P[:, 2].mean()]), max(top - eyes, .05) * 2
 
 
-def _strands(read, mat):
-    """Colour and holes of the strands. read: content of a file of the mod or of the game."""
+def _strands(read, mat, c=dye.OWN):
+    """Colour and holes of the strands. c: amount of second colour, see dye.py. read: content of a file of the mod or of the game."""
     k = hair.MATERIAL.match(mat); raw = read(f'chara/human/c{k[1]}/obj/hair/h{k[2]}/material/v0001{mat}' if k else mat)
     if not raw: return None
     maps = textures.material(raw)[2]; n = maps.get(textures.NORMAL) and read(maps[textures.NORMAL])
     if not n: return None
-    n = _picture(np.asarray(textures.decode(n, SIDE))); a = np.empty_like(n); a[..., :3] = HAIR; mask = maps.get(textures.MASK) and read(maps[textures.MASK]); mask = _picture(np.asarray(textures.decode(mask, SIDE))) if mask else None; light = .45 + .9 * (mask[..., 3:] / 255.) if mask is not None and mask.shape == n.shape else .8 + .4 * (n[..., 1:2] / 255.); a[..., :3] = np.clip(a[..., :3] * light, 0, 255); a[..., 3] = n[..., 3]; relief = np.full_like(n, 128); relief[..., :2] = n[..., :2]; relief[..., 2] = 120; return textures.Texture(a, relief, False, False)
+    n = _picture(np.asarray(textures.decode(n, SIDE))); a = np.empty_like(n); much = dye.level(n[..., 2:3], c) / 255.; a[..., :3] = np.add(HAIR, 0) * (1 - much) + np.add(SECOND, 0) * much; mask = maps.get(textures.MASK) and read(maps[textures.MASK]); mask = _picture(np.asarray(textures.decode(mask, SIDE))) if mask else None; light = .45 + .9 * (mask[..., 3:] / 255.) if mask is not None and mask.shape == n.shape else .8 + .4 * (n[..., 1:2] / 255.); a[..., :3] = np.clip(a[..., :3] * light, 0, 255); a[..., 3] = n[..., 3]; relief = np.full_like(n, 128); relief[..., :2] = n[..., :2]; relief[..., 2] = 120; return textures.Texture(a, relief, False, False)
 
 
 def place(kind, t):
@@ -61,21 +61,25 @@ def _named(items, name):
 
 class Hairstyle:
     """Hairstyle h of race a on race b (a: as the mod made it), above a plain dummy. m: the mod."""
-    def __init__(self, m, h, file, a, b, length=None, no_ears=True):
+    def __init__(self, m, h, file, a, b, length=None, no_ears=True, ears=True, colour=('strands', False)):
         first = {}
         for _, _, k, n in m.files(): first.setdefault(k, n)
-        raw, wanted = (m.read(file), []) if a == b and length in (None, 1) else hair.convert(m.read(file), a, b, h, None, length, no_ears, first)[:2]; back = {new: old for new, old in wanted}
+        raw, wanted = (m.read(file), []) if a == b and length in (None, 1) else hair.convert(m.read(file), a, b, h, None, length, no_ears, first, ears=ears)[:2]; back = {new: old for new, old in wanted}
         def read(p): p = p.lower(); p = back.get(p, p); return m.read(first[p]) if p in first else sqpack.read(p)
-        self.b = b; self.meshes = [x for x in mdl.read(raw)[0] if x.vc]; self.textures = [_strands(read, x.mat) for x in self.meshes]; self.cloth = None
+        self.b = b; self.meshes = [x for x in mdl.read(raw)[0] if x.vc]; self.colour = colour; self.bare = b in hair.CATS and not ears; self.cloth = None; self.texture = lru_cache(None)(lambda mat, c: _strands(read, mat, c))
     def corrected(self, ops):
         """(points, triangles that remain), all meshes together."""
         if self.cloth is None: self.cloth = retouch.Hair([(x.P, x.tris) for x in self.meshes], self.b, np.concatenate([retouch._ear_points(x) if self.b in hair.CATS else np.zeros(x.vc, bool) for x in self.meshes]) if self.meshes else None); self.welds = [geo.weld_vertices(x.P) for x in self.meshes]
         return self.cloth.replay(ops)
-    def strands(self, P, kept):
-        """What is drawn of the hair."""
-        c, s = place('hair', self.b); return _named([RenderItem((Q - c) / s, x.tris[k], geo.normals_of(Q, x.tris, w), tuple(v / 255 for v in HAIR), UV=np.mod(x.UV, 1.0000001) if t else None, texture=t) for x, t, w, (Q, k) in zip(self.meshes, self.textures, self.welds, self.cloth.parts(P, kept))], 'hair')
+    def strands(self, P, kept, touched=()):
+        """What is drawn of the hair, one part for each amount of second colour. touched: see retouch.Hair.replay."""
+        c, s = place('hair', self.b); r = []
+        for x, w, (Q, k), much in zip(self.meshes, self.welds, self.cloth.parts(P, kept), self.cloth.dyed(touched, *self.colour)):
+            at, N, UV = (Q - c) / s, geo.normals_of(Q, x.tris, w), np.mod(x.UV, 1.0000001)
+            for d in np.unique(much[k]).tolist(): t = self.texture(x.mat, d); r.append(RenderItem(at, x.tris[k & (much == d)], N, tuple(v / 255 for v in HAIR), UV=UV if t else None, texture=t))
+        return _named(r, 'hair')
     def items(self, ops=()):
-        self.state = P, kept = self.corrected(ops); below = [RenderItem(i.P, i.T, i.N, i.colour) for i in _below(self.b)]; return _named(_placed(head(self.b, races.face_numbers(self.b)[0]) + below, *place('hair', self.b)), 'skin') + self.strands(P, kept)
+        P, kept = self.corrected(ops); self.state = P, kept, tuple(self.cloth.touched); below = [RenderItem(i.P, i.T, i.N, i.colour) for i in _below(self.b)]; return _named(_placed(head(self.b, races.face_numbers(self.b)[0], bare=self.bare) + below, *place('hair', self.b)), 'skin') + self.strands(*self.state)
 
 
 # ---------- makeup

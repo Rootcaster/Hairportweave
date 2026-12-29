@@ -2,9 +2,10 @@
 from .window import *
 from .from_mod import *
 import os, uuid
-from PySide6.QtCore import QPointF
-from PySide6.QtGui import QFont, QLinearGradient, QPainter, QPainterPath, QPen
-from . import games, hair, preview, races, skin
+from PySide6.QtCore import QPointF, QSize
+from PySide6.QtGui import QFont, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtWidgets import QDialog, QListWidget, QListWidgetItem
+from . import cuts, dye, games, hair, preview, races, skin
 from .project import Project
 from .workshop import Choices, Workshop, key_of
 
@@ -17,6 +18,11 @@ def steps(now):
         if k: l.addWidget(label('›', 'step', False))
         l.addWidget(label(f'{k + 1}  {txt(n)}', 'step_now' if k == now else 'step', False))
     l.addStretch(1); return l
+
+
+def cut_icon(race, n):
+    """Picture of a hairstyle of the game, as in its character creation."""
+    a = cuts.picture(race, n); return QIcon(QPixmap.fromImage(QImage(a.tobytes(), a.shape[1], a.shape[0], 4 * a.shape[1], QImage.Format_RGBA8888))) if a is not None else QIcon()
 
 
 class Banner(QWidget):
@@ -128,8 +134,8 @@ class MainWindow(Workshop, FromMod, Window):
     def _build_outfit(self, w):
         self.sizes = []; self.cam = renderer.Camera((0, 0, 0), 1.); self.v1 = self.v2 = self.viewer('', self.cam); self.v2.moved.connect(self.v2.update)       # a single view: the shared code knows it under both names
         self.l_info = label('', 'ok'); self.l_info.hide(); self.toolbar = QProgressBar(); self.toolbar.setRange(0, 0); self.toolbar.setFixedHeight(6); self.toolbar.setTextVisible(False); quiet = self.toolbar.sizePolicy(); quiet.setRetainSizeWhenHidden(True); self.toolbar.setSizePolicy(quiet); self.toolbar.hide()
-        self.contents = QListWidget(); self.contents.currentRowChanged.connect(self.choose_item); self.l_made = label('', 's')
-        self.options = page(column(label('Hairstyle', 'q'), self.contents, label('Placed first on', 'eyebrow'), self.l_made, margin=14)); self.options.setObjectName('card'); self.options.setMinimumWidth(270); self.options.setMaximumWidth(360)
+        self.contents = QListWidget(); self.contents.currentRowChanged.connect(self.choose_item)
+        self.options = page(column(label('Hairstyle', 'q'), self.contents, margin=14)); self.options.setObjectName('card'); self.options.setMinimumWidth(270); self.options.setMaximumWidth(360)
         self.c_version = QComboBox(); self.c_version.setAccessibleName(txt('Version shown')); self.c_version.setMaxVisibleItems(24); self.c_version.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); self.c_version.activated.connect(lambda _: self.show_target()); self.l_version = label('Version shown', folded=False)
         views = [make_button(n, lambda a=a: self.turn(a)) for n, a in (('Front', 0), ('Back', 180), ('Side', 90), ('Other side', -90))]; canvas = self.v2
         line = row(self.l_version, self.c_version); line.setStretch(1, 1); self.l_view = label('', 's'); stage = page(column(row(*views, None), canvas, self.toolbar, line, self.l_view, gap=10)); stage.layout().setStretch(1, 1)
@@ -167,12 +173,12 @@ class MainWindow(Workshop, FromMod, Window):
     # ----- targets and settings
     def fill(self):
         """Lists and settings of the item, as the plan says."""
-        p, i = self.p, self.item; o = p.of(i); chosen = set(o['to']); self.filling = True; at = self.target; names = [i.name(s) for s in i.sources]; self.l_made.setText('\n'.join(names[:18]) + ('\n…' if len(names) > 18 else '')); self.t_targets.setText(txt('Create this hairstyle for') if i.kind == 'hair' else txt('Give this makeup to') if i.kind == 'makeup' else txt('Give this tattoo to')); self.choices.fill(i.targets, chosen, at)
+        p, i = self.p, self.item; o = p.of(i); chosen = set(o['to']); self.filling = True; at = self.target; self.t_targets.setText(txt('Create this hairstyle for') if i.kind == 'hair' else txt('Give this makeup to') if i.kind == 'makeup' else txt('Give this tattoo to')); self.choices.fill(i.targets, chosen, at)
         self.fill_settings(o); self.filling = False; self.count(); self.show_tools()
     def count(self):
         self.update_history()
         n = len(self.p.of(self.item)['to']); self.l_count.setText(txt('{n} chosen', n=n)); self.b_undo.setEnabled(self.p.pos > 0); self.b_redo.setEnabled(self.p.pos < len(self.p.edits)); self.b_export.setEnabled(bool(self.p.changes()))
-        for k, i in enumerate(self.p.items): m = len(self.p.of(i)['to']); self.contents.item(k).setText(i.title() + (f'   ·   {m}' if m else ''))
+        for k, i in enumerate(self.p.items): m = len(self.p.of(i)['to']); self.contents.item(k).setText((txt('Hairstyle {n}', n=self.p.of(i)['number'] or i.number) if i.kind == 'hair' else i.title()) + (f'   ·   {m}' if m else ''))
     def record(self, what, **new): self.p.record(what, self.item, **new); self.displayed_steps = None; self.count(); self.save_project()
     def checked(self):
         """After a box was clicked: a group changes several lines, recorded once."""
@@ -189,11 +195,11 @@ class MainWindow(Workshop, FromMod, Window):
 
     def fill_settings(self, o):
         empty(self.settings); i = self.item; line = lambda t, x: self.settings.addLayout(self._line(t, x))
-        if len(i.sources) > 1:
-            c = QComboBox(); c.addItem(txt('The closest one'), None); [c.addItem(i.name(s), [s]) for s in i.sources]; c.setCurrentIndex(0 if o['from'] is None else 1 + i.sources.index(o['from'])); c.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); c.activated.connect(lambda _, c=c: self.change('Source', **{'from': c.currentData()[0] if c.currentData() else None})); line('Taken from', c)
         if i.kind == 'hair':
-            c = QComboBox(); c.setMaxVisibleItems(20); c.addItem(txt('Keep number {n}', n=i.number), None); taken = set(self.p.pack.found['hair']) | {self.p.of(x).get('number') for x in self.p.items if x is not i}; [c.addItem(txt('Hairstyle {n}', n=n), n) for n in self.numbers() if n not in taken]; k = c.findData(o['number']) if o['number'] else 0; c.setCurrentIndex(max(k, 0)); c.setToolTip(txt('Two mods that replace the same hairstyle cannot be worn together: move one of them to another number.')); c.activated.connect(lambda _, c=c: self.change('Number', number=c.currentData())); line('Replaces', c); self._slider('Length', 'length', o['length'], 50, 150)
-            if set(i.sources) & set(hair.CATS): b = QCheckBox(txt('Remove the Miqo’te ears')); b.setToolTip(txt('Their ears are part of the hairstyle. The Miqo’te always keep them.')); b.setChecked(o['no_ears']); b.setEnabled(o['from'] is None or o['from'] in hair.CATS); b.toggled.connect(lambda v: self.change('Ears', no_ears=v)); self.settings.addWidget(b)
+            n = o['number'] or i.number; race = self.target or next(iter(o['to']), i.sources[0]); b = make_button(txt('Hairstyle {n}', n=n), self.choose_cut, help_text='Choose the hairstyle of FFXIV that gives way to the new one.'); b.setObjectName('cut'); b.setIcon(cut_icon(race, n)); b.setIconSize(QSize(56, 56)); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); line('Replaces', b); self._slider('Length', 'length', o['length'], 50, 150)
+            c = QComboBox(); c.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); [c.addItem(txt(t), k) for k, t in dye.MODES]; c.setCurrentIndex(max(c.findData(o['colour']), 0)); c.setToolTip(txt('In the game, this is the colour of the highlights of your character. They must be switched on.')); c.activated.connect(lambda _, c=c: self.change('Second colour', colour=c.currentData())); line('Second colour', c)
+            for name, key, what in (('Invert', 'swap', 'The second colour goes where it was not.'), ('Remove the ears of the Miqo’te', 'bare_cats', 'For those who wear ears from another mod.'), ('Remove the ears of the Viera', 'bare_viera', 'For those who wear ears from another mod. They stay hidden with every hairstyle as long as the pack is switched on.')):
+                b = QCheckBox(txt(name)); b.setToolTip(txt(what)); b.setChecked(o[key]); b.toggled.connect(lambda v, k=key, t=name: self.change(t, **{k: v})); self.settings.addWidget(b)
         else:
             self._slider('Strength', 'strength', o['strength'], 10, 100); b = QCheckBox(txt('All the skin of the mod')); b.setToolTip(txt('Otherwise only what is drawn on the skin is taken.')); b.setChecked(o['whole']); b.toggled.connect(lambda v: self.change('Skin', whole=v)); self.settings.addWidget(b)
         if i.two_sides(self.p.pack):
@@ -201,14 +207,20 @@ class MainWindow(Workshop, FromMod, Window):
     def _line(self, t, x): l = label(t, folded=True); l.setMinimumWidth(80); r = row(l, x); r.setStretch(1, 1); return r
     def _slider(self, title, key, value, low, high):
         s = QSlider(Qt.Horizontal); s.setRange(low, high); s.setValue(round(value * 100)); s.setAccessibleName(txt(title)); n = label(f'{round(value * 100)} %', folded=False); n.setMinimumWidth(48); s.valueChanged.connect(lambda v: n.setText(f'{v} %')); wait = QTimer(s); wait.setSingleShot(True); wait.setInterval(350); s.valueChanged.connect(lambda _: wait.start()); wait.timeout.connect(lambda: self.change(title, **{key: s.value() / 100})); r = self._line(title, s); r.addWidget(n); self.settings.addLayout(r)
-    def numbers(self):
-        """Hairstyles of the game that every race of this one can wear, from the same family of numbers."""
-        n = self.item.number; family = next((r for r in (range(101, 116), range(116, 201)) if n in r), range(1, 101) if n < 101 else range(201, 400)); return [k for k in family if k != n and all(races.exists(hair.key(r, k)) for r in self.item.sources)]
+    def choose_cut(self):
+        """Every hairstyle of the game that the checked races have, with its picture."""
+        i = self.item; o = self.p.of(i); who = o['to'] or i.sources; race = self.target if self.target in who else who[0]; now = o['number'] or i.number; taken = {self.p.of(x).get('number') or x.number for x in self.p.items if x is not i and x.kind == 'hair'}
+        D = QDialog(self); D.setWindowTitle(txt('Hairstyle replaced')); D.resize(760, 640); l = QListWidget(); l.setViewMode(QListWidget.IconMode); l.setIconSize(QSize(84, 84)); l.setGridSize(QSize(108, 122)); l.setResizeMode(QListWidget.Adjust); l.setMovement(QListWidget.Static); l.setUniformItemSizes(True)
+        for n in cuts.numbers(who):
+            if n in taken: continue
+            x = QListWidgetItem(cut_icon(race, n), str(n)); x.setData(Qt.UserRole, n); x.setTextAlignment(Qt.AlignHCenter); l.addItem(x); n == now and l.setCurrentItem(x)
+        go = make_button('Choose', D.accept, True); go.setEnabled(l.currentItem() is not None); l.currentItemChanged.connect(lambda *_: go.setEnabled(l.currentItem() is not None)); l.itemDoubleClicked.connect(lambda _: D.accept()); D.setLayout(column(label('Your character must wear the hairstyle you choose here. Only those that every checked race has are shown.', 's'), l, row(None, make_button('Cancel', D.reject), go), margin=14)); D.layout().setStretch(1, 1); self.cut_list = l
+        if D.exec() == QDialog.Accepted and l.currentItem(): n = l.currentItem().data(Qt.UserRole); self.change('Replaces', number=None if n == i.number else n)
     def change(self, what, **new):
         o = self.p.of(self.item)
         if any(o[k] != v for k, v in new.items()):
             self.record(what, **new)
-            if what == 'Source': QTimer.singleShot(0, self.refill)       # the box of the ears depends on it
+            if what == 'Replaces': QTimer.singleShot(0, self.refill)       # its picture
             self.show_target()
     def refill(self):
         if self.p and self.item: self.fill()
@@ -231,7 +243,7 @@ class MainWindow(Workshop, FromMod, Window):
             for k in keys:
                 if not k or k in self.shown and k[:5] in self.shapes: continue
                 b = k[2]; o_ = o; s = self.shapes.get(k[:5])
-                if s is None: s = preview.Hairstyle(p.pack, i.number, file, a, b, o_.get('length'), o_.get('no_ears', True)) if i.kind == 'hair' else preview.Face(p.pack, file, a, b, o_.get('whole', False), o_.get('strength', 1.), o['side']) if i.kind == 'makeup' else preview.Tattoo(p.pack, file, a, b, project.bodies(), **o_)
+                if s is None: s = preview.Hairstyle(p.pack, i.number, file, a, b, o_.get('length'), o_.get('no_ears', True), not o_['bare_cats'], (o_['colour'], o_['swap'])) if i.kind == 'hair' else preview.Face(p.pack, file, a, b, o_.get('whole', False), o_.get('strength', 1.), o['side']) if i.kind == 'makeup' else preview.Tattoo(p.pack, file, a, b, project.bodies(), **o_)
                 r[k] = s.items(json.loads(k[5])), getattr(s, 'state', None); shapes[k[:5]] = s
             return r, shapes
         self.l_view.setText(txt('Preparing the preview. The first time with a body, it takes about fifteen seconds.') if i.kind == 'tattoo' else txt('Preparing the preview…'))
@@ -245,7 +257,7 @@ class MainWindow(Workshop, FromMod, Window):
             self._said(i); after()
         def failed(m, d): self.v2.display([], []); self.l_view.setText(''); self.wanted = None; self.show_error(txt('This preview could not be made.') + '\n\n' + m, d)
         self.run_job(work, completed, failed=failed)
-    def _said(self, i): self.l_view.setText(dict(hair=txt('The colour of the hair is an example. The ears of the Viera and the horns are not shown.'), makeup=txt('The skin colour of your character is not shown.'), tattoo=txt('Shown on a dummy: the skin itself stays plain.'))[i.kind])
+    def _said(self, i): self.l_view.setText(dict(hair=txt('The two colours of the hair are examples. The ears of the Viera and the horns are not shown.'), makeup=txt('The skin colour of your character is not shown.'), tattoo=txt('Shown on a dummy: the skin itself stays plain.'))[i.kind])
     def _display(self, keys):
         k, = keys; x = self.shown[k][0] if k in self.shown else []; self.v2.display(x, [q.name for q in x])
         s = self.shape_shown = self.shapes.get(k[:5]) if k else None

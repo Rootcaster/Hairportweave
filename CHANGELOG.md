@@ -6,6 +6,22 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- Second colour (the highlights of the character): on the strands, on the left or right half, from the middle down, or nowhere, with an “Invert” box. A colour brush spreads it or takes it off by hand.
+- The ears of the Miqo’te and of the Viera can be removed, for characters who wear ears from another mod. They are options of the pack in Penumbra.
+- “Replaces” shows the hairstyles of the game with their pictures. Only those that every checked race has are listed.
+
+### Changed
+
+- “Taken from” and “Placed first on” are gone from the left column: they had no use here.
+
+### Fixed
+
+- Miqo’te characters could appear bald in game. The ears of the game now have a material of their own in the pack, and the models follow the hairstyles of the game more closely. Packs made with 0.1.0 have to be exported again.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added
@@ -16,5 +32,6 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Tools to correct the hairstyle of each race, length setting, choice of the hairstyle replaced, 3D preview.
 - Cyberpunk 2077 and Baldur’s Gate 3 announced in the menu, not available yet.
 
-[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Rootcaster/Hairportweave/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.1.0

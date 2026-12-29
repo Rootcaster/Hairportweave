@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
-from . import hair, lamp, makeup, races, retouch, skin, sqpack, tex, textures
+from . import dye, hair, lamp, makeup, mdl, races, retouch, skin, sqpack, tex, textures
 from .language import txt
 norm = lambda n: n.replace('\\', '/').lower()
 FOLDER = 'hairportweave/'
@@ -123,15 +123,48 @@ def _by_race(g):
     sets = [{m[1] for k in o.get('Files') or {} if (m := hair.KEY.match(norm(k)))} for o in carriers(g)]; sets = [s for s in sets if s]; return g.get('Type') in ('Multi', 'Single') and len(sets) > 1 and sum(map(len, sets)) == len(set().union(*sets))
 
 
+def _material(mod, p, q, owned):
+    """{path: file} of a material that the pack adds at p, from the one at q: ears of the game, or one amount of the second colour."""
+    name = p.split('/')[-1]; m = dye.NAME.search(p)
+    if not m: return {p: mod.put(sqpack.read(q), name)}
+    done = mod.__dict__.setdefault('dyes', {}); at = owned.get(norm(q)), m[1]
+    if at not in done:
+        get = lambda k: mod.read(owned[norm(k)]) if norm(k) in owned else sqpack.read(k); raw, more = dye.files(get(q), dye.number(m[1]), get)
+        if raw is None: raise ValueError(txt('The second colour cannot be placed on this hairstyle.'))
+        done[at] = mod.put(raw, name), {k: mod.put(b, k.split('/')[-1]) for k, b in more.items()}
+    return {p: done[at][0], **done[at][1]}
+def hide_viera_ears(mod, who):
+    """The ears of the Viera are models apart, the same for every hairstyle: they are shrunk to nothing inside the head."""
+    files = {}
+    for r in who:
+        for z in range(1, 21):
+            k = f'chara/human/c{r}/obj/zear/z{z:04}/model/c{r}z{z:04}_zer.mdl'
+            if not races.exists(k): continue
+            l, extra = mdl.read(sqpack.read(k)); l = [m for m in l if m.vc]
+            for m in l: m.base, m.delta, m.keys = m.base[:0], m.delta[:0], []; m.set(0, np.tile(m.P.mean(0) * [0, 0, 0] + [0, m.P[:, 1].min(), 0], (m.vc, 1)))
+            files[k] = mod.put(mdl.write(l, extra['bonebb']), k.split('/')[-1])
+    return files
+def hide_cat_skin(mod, who):
+    """The skin inside the ears of the Miqo'te belongs to their faces: its triangles are closed on themselves, everything else stays as it is."""
+    files = {}
+    for r in who:
+        for f in races.face_numbers(r): k = f'chara/human/c{r}/obj/face/f{f:04}/model/c{r}f{f:04}_fac.mdl'; raw = sqpack.read(k); new = mdl.without(raw, 'atr_top'); files |= {k: mod.put(new, k.split('/')[-1])} if new != raw else {}
+    return files
+def ears_group(mod, cats, viera):
+    """The two choices are options of the pack: a face or ears from another mod may already take care of it."""
+    l = [(txt('Miqo’te: skin of the ears on Vanilla faces'), hide_cat_skin(mod, cats))] if cats else []; l += [(txt('Viera: Vanilla ears'), hide_viera_ears(mod, viera))] if viera else []
+    if l: mod.group(txt('Ears removed'), [mod.option(n, f) for n, f in l], text=txt('Switch off the Miqo’te one if your character has a face from another mod.'))
+
+
 quiet = lambda t: None
-def add_races(mod, h, a, targets, length=None, say=quiet, no_ears=True, ops=None):
+def add_races(mod, h, a, targets, length=None, say=quiet, no_ears=True, ops=None, ears=True, colour=('strands', False)):
     """Hairstyle h, made for race a, also given to the races of targets. Returns the notes of each conversion."""
     notes = {}; done = {}; at = [(g, o, n) for g, o, k, n in mod.files() if k == hair.key(a, h)]; owned = {k: n for _, _, k, n in mod.files()}
     for b in targets:
         every = []; say(txt(races.RACES[b]))
         for g, o, n in at:
-            if (n, b) not in done: done[n, b] = hair.convert(mod.read(n), a, b, h, None, length, no_ears, owned, (ops or {}).get(b, ()))
-            raw, wanted, skeleton, notes[b] = done[n, b]; new = {hair.key(b, h): mod.put(raw, f'c{b}h{h:04}_hir.mdl')}; est = [dict(Type='Est', Manipulation=dict(**races.for_penumbra(b), SetId=h, Slot='Hair', Entry=skeleton))] if skeleton is not None else []; every += [w for w in wanted if w not in every]
+            if (n, b) not in done: done[n, b] = hair.convert(mod.read(n), a, b, h, None, length, no_ears, owned, (ops or {}).get(b, ()), ears, colour)
+            raw, wanted, skeleton, notes[b] = done[n, b]; new = {hair.key(b, h): mod.put(raw, f'c{b}h{h:04}_hir.mdl')}; est = [dict(Type='Est', Manipulation=dict(**races.for_penumbra(b), SetId=h, Slot='Hair', Entry=skeleton))] if skeleton is not None else []; own = [w for w in wanted if f'_{hair.EARS}' in w[0] or dye.NAME.search(w[0])]; [new.update(_material(mod, p, q, owned)) for p, q in own]; every += [w for w in wanted if w not in every and w not in own]
             if g and _by_race(g):
                 name = races.RACES[b]; there = next((x for x in g['Options'] if x['Name'] == name), None)
                 if there: continue

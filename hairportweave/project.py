@@ -2,7 +2,7 @@
 import json, os, re, time
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
-from . import config, hair, makeup, mod, races, skin
+from . import cuts, config, hair, makeup, mod, races, skin
 from .language import txt
 from .pack import FOLDER, Pack
 _shared = None
@@ -57,7 +57,7 @@ class Project:
     def item(self, key): return next(i for i in self.items if i.key == key)
 
     # ----- plan: {key: {'to': [targets], 'from': source or None, settings}}
-    USUAL = dict(hair=dict(number=None, length=1., no_ears=True, edits={}), makeup=dict(strength=1., whole=False, side=1, edits={}), tattoo=dict(strength=1., whole=False, side=1, edits={}))
+    USUAL = dict(hair=dict(number=None, length=1., no_ears=True, colour='strands', swap=False, bare_cats=False, bare_viera=False, edits={}), makeup=dict(strength=1., whole=False, side=1, edits={}), tattoo=dict(strength=1., whole=False, side=1, edits={}))
     @property
     def plan(self): return self.edits[self.pos - 1]['plan'] if self.pos else {}
     def of(self, item): return {'to': list(item.sources), 'from': None, **self.USUAL[item.kind], **self.plan.get(item.key, {})}
@@ -127,8 +127,12 @@ class Project:
                 for a in i.sources:       # races the user did not keep
                     if a not in to: self._without(m, hair.key(a, h))
                 for a, l in groups.items():
-                    still = [t for t, x in mod.add_races(m, h, a, l, o['length'], step, o['no_ears'], fixes).items() if 'still' in x]
+                    still = [t for t, x in mod.add_races(m, h, a, l, o['length'], step, o['no_ears'], fixes, not o['bare_cats'], (o['colour'], o['swap'])).items() if 'still' in x]
                     if still: self.notes.append(txt('{item}: some strands will not move on their own for {races}, which do not have their bones in the game.', item=i.title(), races=', '.join(txt(races.RACES[t]) for t in still)))
+                cats, viera = ([t for t in to if o[k] and t in who] for k, who in (('bare_cats', hair.CATS), ('bare_viera', hair.VIERA))); mod.ears_group(m, cats, viera)
+                if cats: self.notes.append(txt('If your Miqo’te has a face from another mod, switch off its option in “Ears removed” in Penumbra: otherwise the Vanilla face comes back.'))
+                lost = [t for t in to if h not in cuts.numbers([t])]
+                if lost: self.notes.append(txt('{races} do not have hairstyle {n} in the game: choose another one for them.', races=', '.join(txt(races.RACES[t]) for t in lost), n=h))
             elif i.kind == 'makeup':
                 for a, l in groups.items(): mod.add_faces(m, l, a, o['whole'], o['strength'], o['side'], step, fixes)
             else:

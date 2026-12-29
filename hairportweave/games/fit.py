@@ -26,7 +26,7 @@ def lift(P, T, race):
 
 def _mesh(p, race, frame, material, window):
     P, N = place(p.P, p.N, race, frame); P = lift(P, p.T, race); (x, y), (w, h) = window; UV = (p.UV - (x, y)) / (w, h); B, hand = mdl.tangents(P, N, UV, p.T); byte = lambda a: np.clip(np.floor((a * .5 + .5) * 255 + .5), 0, 255); W = np.asarray(p.W)
-    s0 = np.zeros((len(P), 20), 'u1'); s1 = np.zeros((len(P), 48), 'u1'); s0[:, :12] = P.astype('<f4').view('u1').reshape(-1, 12); s1[:, :12] = N.astype('<f4').view('u1').reshape(-1, 12); s1[:, 12:15] = s1[:, 16:19] = byte(B); s1[:, 15] = np.where(hand < 0, 0, 255); s1[:, 19:24] = 255; uv = np.zeros((len(P), 4), '<f4'); uv[:, :2] = UV; s1[:, 24:40] = uv.view('u1').reshape(-1, 16)
+    s0 = np.zeros((len(P), 20), 'u1'); s1 = np.zeros((len(P), 48), 'u1'); s0[:, :12] = P.astype('<f4').view('u1').reshape(-1, 12); s1[:, :12] = N.astype('<f4').view('u1').reshape(-1, 12); s1[:, 12:15] = s1[:, 16:19] = byte(B); s1[:, 15] = np.where(hand < 0, 0, 255); s1[:, 19:24] = 255; uv = np.zeros((len(P), 4), '<f4'); uv[:, :2] = uv[:, 2:] = UV; s1[:, 24:40] = uv.view('u1').reshape(-1, 16); s1[:, 40:48] = s1[:, 24:32]       # every hairstyle of the game repeats its plan there
     m = mdl.Mesh(material, DECL, [20, 48], [s0.tobytes(), s1.tobytes()], len(P), p.T, p.bones, [(0, len(p.T), [])]); m.set_weights(list(p.bones), W); return mdl.compact(m)
 
 
@@ -45,7 +45,7 @@ def write(h, frame, dest, say=lambda t: None):
     for race in frame[1]:
         say(txt('Placing the hairstyle: {race}', race=txt(races.RACES[race]))); own = races.owner(race, NUMBER); folder = f'chara/human/c{own}/obj/hair/h{NUMBER:04}'; name = f'c{own}h{NUMBER:04}_hir'; raw = sqpack.read(f'{folder}/material/v0001/mt_{name}_a.mtrl')
         if not raw: raise ValueError(txt('The files of the game could not be read. Check its folder in the settings.'))
-        packed[f'{race}.mdl'] = mdl.write([_mesh(p, race, frame, f'/mt_{name}_a.mtrl', window) for p in parts]); packed[f'{own}.mtrl'] = strands.two_sided(raw); files |= {hair.key(race, NUMBER): f'{race}.mdl', f'{folder}/material/v0001/mt_{name}_a.mtrl': f'{own}.mtrl', f'{folder}/texture/{name}_norm.tex': 'normal.tex', f'{folder}/texture/{name}_mask.tex': 'mask.tex'}
+        packed[f'{race}.mdl'] = mdl.write([_mesh(p, race, frame, f'/mt_{name}_a.mtrl', window) for p in parts], hair.boxes(race, NUMBER)); packed[f'{own}.mtrl'] = strands.two_sided(raw); files |= {hair.key(race, NUMBER): f'{race}.mdl', f'{folder}/material/v0001/mt_{name}_a.mtrl': f'{own}.mtrl', f'{folder}/texture/{name}_norm.tex': 'normal.tex', f'{folder}/texture/{name}_mask.tex': 'mask.tex'}
     with ZipFile(dest, 'w', ZIP_DEFLATED, compresslevel=2) as z:
         for n, b in packed.items(): z.writestr(n, b)
         z.writestr('meta.json', json.dumps(dict(FileVersion=3, Name=h.name, Author='', Description='', Version='1.0.0', Website='', ModTags=[]))); z.writestr('default_mod.json', json.dumps(dict(Name='', Priority=0, Files=files, FileSwaps={}, Manipulations=[])))

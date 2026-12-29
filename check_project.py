@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 HOME = tempfile.TemporaryDirectory(); os.environ['HAIRPORTWEAVE_HOME'] = HOME.name; sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
-from hairportweave import config, games, language, mdl, mod, textures, updates
+from hairportweave import dye, config, games, language, mdl, mod, textures, updates
 from hairportweave.games import fit, neutral, sims4, strands
 D = Path(HOME.name)
 
@@ -67,6 +67,16 @@ class Packs(English):
         with patch.object(fit.sqpack, 'read', lambda k: raw), patch.object(fit, 'lift', lambda P, T, race: P): sims4.convert(hairstyle('My hair.package'), D / 'made.pmp', said.append)
         m = mod.Mod(D / 'made.pmp'); self.assertEqual(m.contents()['hair'], {fit.NUMBER: {'0101', '0201'}}); self.assertEqual(m.title, 'My hair'); self.assertTrue(said)
         r = mdl.read(m.first(fit.hair.key('0201', fit.NUMBER))); self.assertTrue(r)
+    def test_second_colour(self):
+        """Left is on the positive side, inverting swaps the halves, the brush adds and removes, and strands that were not rubbed keep the picture."""
+        P = np.array([[x, y, 0.] for x in (-.05, .05) for y in (0, .01, .02, .28, .29, .3)]); T = np.array([[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]]); go = lambda mode, swap=False, touched=(): dye.amounts(P, T, np.zeros(12), touched, mode, swap).tolist(); top = dye.STEPS
+        self.assertEqual(go('left'), [0, 0, top, top]); self.assertEqual(go('right'), go('left', True)); self.assertEqual(go('tips'), [top, 0, top, 0]); self.assertEqual(go('strands'), [dye.OWN] * 4); self.assertEqual(go('strands', True), [dye.INVERTED] * 4)
+        w = np.repeat([1., 0, 0, 0], 3); self.assertEqual(go('strands', touched=[(w, False)]), [top] + [dye.OWN] * 3); self.assertEqual(go('strands', touched=[(w, False), (w, True)]), [0] + [dye.OWN] * 3)
+    def test_second_plan(self):
+        """The second plan of the picture repeats the first one, as in every hairstyle of the game."""
+        names = b'chara/a_norm.tex\0hair.shpk\0\0'; raw = struct.pack('<IHHHHBBBB', 0x1030000, 0, 0, len(names), names.index(b'hair.shpk'), 1, 0, 0, 0) + bytes(4) + names + struct.pack('<4HI', 0, 0, 0, 0, 1)
+        with patch.object(fit.sqpack, 'read', lambda k: raw), patch.object(fit, 'lift', lambda P, T, race: P): sims4.convert(hairstyle('Plan.package'), D / 'plan.pmp', lambda t: None)
+        for m in mdl.read(mod.Mod(D / 'plan.pmp').first(fit.hair.key('0201', fit.NUMBER)))[0]: uv = m.get(4); np.testing.assert_array_equal(uv[:, :2], uv[:, 2:]); np.testing.assert_array_equal(uv[:, :2], m.get(4, 1)[:, :2])
     def test_games(self): self.assertEqual([g.key for g in games.GAMES if g.ready], ['sims4']); self.assertTrue(all(callable(g.reader().convert) for g in games.GAMES if g.ready))
 
 

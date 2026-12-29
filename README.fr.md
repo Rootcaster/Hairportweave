@@ -44,7 +44,8 @@ Le programme Windows n’est pas signé : SmartScreen peut afficher un avertisse
 3. **Choisis la coiffure.** S’il y a deux versions, prends celle en haute qualité.
 4. **Coche les races** qui doivent l’avoir, sous l’aperçu. Clique sur un nom pour la voir.
 5. **Corrige le résultat** avec les outils de droite : dégager les oreilles, décoller de la peau, déplacer, lisser, changer la taille, gommer ou enlever des mèches. Chaque race a ses propres retouches.
-6. **Exporte le pack**, importe-le dans Penumbra, puis choisis sur ton personnage la coiffure qu’il remplace.
+6. **Place la seconde couleur**, celle des mèches de ton personnage : par mèches, sur une moitié ou du milieu aux pointes. Un pinceau en ajoute ou en retire à la main. Dans le jeu, active les mèches de ton personnage.
+7. **Exporte le pack**, importe-le dans Penumbra, puis choisis sur ton personnage la coiffure qu’il remplace.
 
 Tu peux tout annuler, et tes projets s’enregistrent tout seuls.
 
@@ -55,6 +56,7 @@ Tu peux tout annuler, et tes projets s’enregistrent tout seuls.
 - Les cheveux peuvent traverser les chapeaux.
 - Les côtés rasés peints sur la peau du Sim ne sont pas repris.
 - Les reflets sont déduits de la lumière de l’image d’origine.
+- Avec « Enlever les oreilles », le pack remplace aussi les visages Vanilla des Miqo’tes. Si le tien vient d’un autre mod, décoche cette option dans Penumbra.
 
 Le fichier d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé. Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois par jour, Hairportweave demande à GitHub s’il existe une nouvelle version : tu peux le désactiver dans les réglages. Le Flatpak n’a pas accès à internet, il ne le demande donc jamais.
 
