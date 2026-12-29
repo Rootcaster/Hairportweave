@@ -6,6 +6,21 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- “Combine into one pack…”: several hairstyles in one Penumbra mod, with a menu to choose between them.
+- Preview colour: five colours for the hair and the highlights. The pack does not change.
+- “Duplicate”, for a project.
+
+### Fixed
+
+- The brushes (smooth, erase, colour) follow the mouse on the hair again instead of turning the view.
+- Some hairstyles lost their textures when moved to another number.
+- Removing a project also deletes the converted file that only it used.
+- Changing the language saves the open project first, then opens it again.
+
 ## [0.2.1] - 2026-12-29
 
 ### Fixed
@@ -39,7 +54,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Tools to correct the hairstyle of each race, length setting, choice of the hairstyle replaced, 3D preview.
 - Cyberpunk 2077 and Baldur’s Gate 3 announced in the menu, not available yet.
 
-[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Rootcaster/Hairportweave/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Rootcaster/Hairportweave/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.1.0

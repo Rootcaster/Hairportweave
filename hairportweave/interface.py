@@ -45,10 +45,11 @@ class MainWindow(Workshop, FromMod, Window):
     game = None       # chosen on the first page
     pictures = {}       # those of the hairstyles already seen
     todo = ()
+    palette_key = 'chestnut'
 
     # ----- home: games, hairstyles of a game, projects
     def _build_home(self, w):
-        self.library = QStackedWidget(); self.library.addWidget(self._games_page()); self.recent = QVBoxLayout(); self.t_rec = label('', 'q'); g = QScrollArea(); g.setWidgetResizable(True); g.setWidget(page(self.recent)); self.library.addWidget(page(column(label('Saved projects', 't'), self.t_rec, g, margin=20))); self.library.addWidget(self._cuts_page())
+        self.library = QStackedWidget(); self.library.addWidget(self._games_page()); self.recent = QVBoxLayout(); self.t_rec = label('', 'q'); self.b_combine = make_button('Combine into one pack…', self.combine_projects, help_text='Put several converted hairstyles into one Penumbra mod, with a menu to switch between them.'); g = QScrollArea(); g.setWidgetResizable(True); g.setWidget(page(self.recent)); self.library.addWidget(page(column(row(label('Saved projects', 't'), None, self.b_combine), self.t_rec, g, margin=20))); self.library.addWidget(self._cuts_page())
         icon = QLabel(); icon.setPixmap(QIcon(str(Path(__file__).with_name(f'{NAME.lower()}.svg'))).pixmap(42, 42)); self.sections = QButtonGroup(self); nav = []
         for i, name in enumerate(('Games', 'My projects')): b = make_button(name, lambda i=i: self.library.setCurrentIndex(i)); b.setObjectName('nav'); b.setCheckable(True); self.sections.addButton(b, i); nav.append(b)
         nav[0].setChecked(True); motto = label(txt(phrase()), 'phrase'); motto.setMinimumHeight(2 * motto.fontMetrics().lineSpacing()); motto.setAlignment(Qt.AlignLeft | Qt.AlignTop)
@@ -65,7 +66,41 @@ class MainWindow(Workshop, FromMod, Window):
         self.files = QListWidget(); self.files.setObjectName('cuts'); self.files.setViewMode(QListWidget.IconMode); self.files.setResizeMode(QListWidget.Adjust); self.files.setMovement(QListWidget.Static); self.files.setIconSize(QSize(170, 170)); self.files.setGridSize(QSize(204, 232)); self.files.setWordWrap(True); self.files.setSpacing(4); self.files.itemActivated.connect(lambda _: self.open_selected()); self.files.currentRowChanged.connect(lambda i: self.open_item.setEnabled(i >= 0))
         self.counter = label('', 's', False); self.open_item = make_button('Convert this hairstyle  →', self.open_selected, True); self.open_item.setMinimumHeight(42); self.b_folder = make_button('Change folder', self.choose_folder)
         w = page(column(row(make_button('‹  Games', lambda: self.library.setCurrentIndex(0)), steps(1)), self.t_game, self.folder, row(self.filter, self.order, self.b_folder), self.files, row(self.counter, None, self.open_item), margin=28, gap=14)); w.layout().setStretch(4, 1); w.setObjectName('card'); return w
-    def fill_home(self): pass
+    def fill_home(self):
+        fs = list(config.PROJECTS.glob('*.json')) if config.PROJECTS.exists() else []
+        if hasattr(self, 'b_combine'): self.b_combine.setVisible(len(fs) >= 2)
+    def combine_projects(self):
+        """Build one Penumbra pack with a Single choice menu from several saved projects."""
+        fs = sorted(config.PROJECTS.glob('*.json'), key=lambda f: -f.stat().st_mtime) if config.PROJECTS.exists() else []; entries = []
+        for f in fs:
+            try: d = json.loads(f.read_text(encoding='utf-8'))
+            except (OSError, ValueError): continue
+            if Path(d.get('source', '')).exists(): entries.append((f, d))
+        if len(entries) < 2: return self.show_error(txt('Choose at least two projects to combine.'))
+        first_plan = entries[0][1]['edits'][-1]['plan'] if entries[0][1].get('edits') else {}
+        first_num = next((v.get('number') for k, v in first_plan.items() if k.startswith('hair:') and v.get('number')), None) or 115
+        D = QDialog(self); D.setWindowTitle(txt('Combine into one pack')); D.setMinimumWidth(520)
+        e_title = QLineEdit(txt('Hairstyle collection')); c_num = QComboBox(); c_num.setMaxVisibleItems(20)
+        for n in cuts.numbers(['0201', '0101']): c_num.addItem(cut_icon('0201', n), txt('Hairstyle {n}', n=n), n)
+        c_num.setCurrentIndex(max(c_num.findData(first_num), 0))
+        boxes = {}; box_list = QVBoxLayout(); box_list.setSpacing(6)
+        for f, d in entries: b = QCheckBox((d.get('name') or d['title']).replace('&', '&&')); b.setChecked(True); boxes[f] = b; box_list.addWidget(b)
+        box_list.addStretch(1); s = QScrollArea(); s.setWidgetResizable(True); s.setMinimumHeight(180); s.setWidget(page(box_list))
+        go = make_button('Create pack…', D.accept, True)
+        for b in boxes.values(): b.toggled.connect(lambda _: go.setEnabled(sum(x.isChecked() for x in boxes.values()) >= 2))
+        D.setLayout(column(label('All chosen hairstyles replace the same hairstyle number in game: switch between them in Penumbra’s dropdown menu.', 's'), self._line('Pack name', e_title), self._line('Replaces', c_num), label('Projects included', 'eyebrow'), s, row(None, make_button('Cancel', D.reject), go), margin=18, gap=12)); self.dialog = D
+        if D.exec() != QDialog.Accepted: return
+        chosen = [f for f, b in boxes.items() if b.isChecked()]; title = e_title.text().strip() or txt('Hairstyle collection'); num = c_num.currentData()
+        name = re.sub(r'[^\w +-]+', ' ', title).strip() or 'Hairstyles'; start_dir = Path(config.read_data().get('outputs') or Path.home()) / f'{name}.pmp'
+        dest, _ = QFileDialog.getSaveFileName(self, txt('Export PMP'), str(start_dir), txt('Penumbra pack (*.pmp)'))
+        if not dest: return
+        if not dest.lower().endswith('.pmp'): dest += '.pmp'
+        if Path(dest).exists(): return self.show_error(txt('This file already exists. Choose another name: a pack is never replaced.'))
+        config.remember(outputs=str(Path(dest).parent))
+        def completed(res):
+            r, notes = res; b = QMessageBox(QMessageBox.Information, txt('Pack created'), txt(own.SAY['created'], pack=escape(Path(r).name)), parent=self)
+            b.setInformativeText('\n\n'.join(dict.fromkeys(notes))); d = b.addButton(txt('Open the folder'), QMessageBox.ActionRole); b.addButton(txt('Close'), QMessageBox.AcceptRole); self.dialog = b; b.exec(); b.clickedButton() is d and QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(r).parent)))
+        self.run_job(lambda d: project.export_combined(chosen, num, title, dest, d), completed, 'Creating the pack', can_cancel=True)
     def choose_game(self, g): self.game = g; self.t_game.setText(txt('{game}: choose a hairstyle', game=g.name)); self.filter.clear(); self.library.setCurrentIndex(2); self.list_files()
     def list_files(self):
         """Files of the folder and of those inside it. The pictures come after, without blocking the window."""
@@ -138,7 +173,8 @@ class MainWindow(Workshop, FromMod, Window):
         self.options = page(column(label('Hairstyle', 'q'), self.contents, margin=14)); self.options.setObjectName('card'); self.options.setMinimumWidth(270); self.options.setMaximumWidth(360)
         self.c_version = QComboBox(); self.c_version.setAccessibleName(txt('Version shown')); self.c_version.setMaxVisibleItems(24); self.c_version.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); self.c_version.activated.connect(lambda _: self.show_target()); self.l_version = label('Version shown', folded=False)
         views = [make_button(n, lambda a=a: self.turn(a)) for n, a in (('Front', 0), ('Back', 180), ('Side', 90), ('Other side', -90))]; canvas = self.v2
-        line = row(self.l_version, self.c_version); line.setStretch(1, 1); self.l_view = label('', 's'); stage = page(column(row(*views, None), canvas, self.toolbar, line, self.l_view, gap=10)); stage.layout().setStretch(1, 1)
+        self.l_palette = label('Preview colour', folded=False); self.c_palette = QComboBox(); [self.c_palette.addItem(txt(n), k) for k, n, *_ in preview.PALETTES]; self.c_palette.setAccessibleName(txt('Preview colour')); self.c_palette.activated.connect(lambda _: self.choose_palette(self.c_palette.currentData()))
+        line = row(self.l_version, self.c_version); line.setStretch(1, 1); self.l_view = label('', 's'); stage = page(column(row(*views, None, self.l_palette, self.c_palette), canvas, self.toolbar, line, self.l_view, gap=10)); stage.layout().setStretch(1, 1)
         self.t_targets = label('', 'q'); self.choices = Choices(); self.choices.changed.connect(self.checked); self.choices.pointed.connect(self.pointed); self.l_count = label('', 's', False); wide = QScrollArea(); wide.setWidgetResizable(True); wide.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded); wide.setWidget(self.choices); wide.setMinimumHeight(172); wide.setMaximumHeight(190)
         self.below = page(column(row(self.t_targets, label('Check what you want. Click a name to see it.', 's', False), None, self.l_count, make_button('Check all', lambda: self.check_all(True)), make_button('Uncheck all', lambda: self.check_all(False))), wide, margin=12)); self.below.setObjectName('card'); self.settings = QVBoxLayout(); self.settings.setSpacing(6); self.options.layout().insertLayout(2, self.settings); self._build_tools()
         self.b_undo, self.b_redo = make_button('Undo', self.undo), make_button('Redo', self.redo); self.project_name = label('', 'eyebrow', False); self.project_name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred); self.b_export = make_button(txt('Export PMP'), self.export_pack, True)
@@ -162,7 +198,8 @@ class MainWindow(Workshop, FromMod, Window):
 
     def show_outfit(self, p, message=None):
         self.displayed_steps = None
-        self.p = p; self.item = self.target = self.wanted = self.tool = self.trial = self.spot = self.shape_shown = None; self.shown = {}; self.shapes = {}; self.setWindowTitle(NAME + ' · ' + p.pack.title); self.project_name.setText(self.fontMetrics().elidedText(p.pack.title, Qt.ElideRight, 330)); self.project_name.setToolTip(p.pack.title); self.v2.display([], []); self.turn(0); self.go_to(self.p_outfit)
+        title = p.name or p.pack.title
+        self.p = p; self.item = self.target = self.wanted = self.tool = self.trial = self.spot = self.shape_shown = None; self.shown = {}; self.shapes = {}; self.setWindowTitle(NAME + ' · ' + p.pack.title); self.project_name.setText(self.fontMetrics().elidedText(title, Qt.ElideRight, 330)); self.project_name.setToolTip(title); self.v2.display([], []); self.turn(0); self.go_to(self.p_outfit)
         self.contents.blockSignals(True); self.contents.clear(); [self.contents.addItem(i.title()) for i in p.items]; self.contents.setCurrentRow(0); self.contents.blockSignals(False); notes = []
         if p.missing: notes.append(txt('This mod also has a tattoo for a body that is not in your Penumbra folder: {bodies}.', bodies=', '.join(p.missing)))
         if p.pack.found['paint']: notes.append(txt('Its face paints already work for every race: they are kept as they are.'))
@@ -226,24 +263,27 @@ class MainWindow(Workshop, FromMod, Window):
         if self.p and self.item: self.fill()
 
     # ----- previews
+    def choose_palette(self, key):
+        if key != self.palette_key: self.palette_key = key; self.show_target()
     def show_target(self):
         """Prepare both views in the background. A new request replaces the one that waits."""
         if not self.p or not self.item: return
         p, i, t = self.p, self.item, self.target; a = p.source(i, t) if t else p.of(i)['from'] or i.sources[0]; a = tuple(a) if isinstance(a, list) else a; l = p.versions(i, a); at = self.c_version.currentIndex() if getattr(self, 'version_of', None) == (id(p), i.key) else 0; at = at if 0 <= at < len(l) else 0; self.version_of = id(p), i.key
+        [x.setVisible(i.kind == 'hair') for x in (self.l_palette, self.c_palette)]
         self.c_version.clear(); [self.c_version.addItem(n) for n, _ in l]; self.c_version.setCurrentIndex(at); [x.setVisible(len(l) > 1) for x in (self.c_version, self.l_version)]; self.v2.heading = i.name(t) if t else txt('Click a name below')
         if not l: return
-        o = p.of(i); ask = i, a, t, l[at][1], json.dumps({k: v for k, v in o.items() if k not in ('to', 'from', 'number', 'edits')}), json.dumps([*self.fixes(), *([self.trial] if self.trial else [])] if t else [])
+        o = p.of(i); ask = i, a, t, l[at][1], json.dumps({**{k: v for k, v in o.items() if k not in ('to', 'from', 'number', 'edits')}, **({'palette': self.palette_key} if i.kind == 'hair' else {})}), json.dumps([*self.fixes(), *([self.trial] if self.trial else [])] if t else [])
         if self.busy: self.wanted = ask; return
         self.prepare(ask)
     def prepare(self, ask):
         p = self.p; i, a, t, file, settings, ops = ask; self.wanted = None; keys = (t and (i.key, a, t, file, settings, ops),)
         if all(not k or k in self.shown and k[:5] in self.shapes for k in keys): self._display(keys); self._said(i); return       # already known: at once
         def work(d):
-            o = json.loads(settings); r = {}; shapes = {}
+            parsed = json.loads(settings); pal = parsed.get('palette', 'chestnut'); o = {k: v for k, v in parsed.items() if k != 'palette'}; r = {}; shapes = {}
             for k in keys:
                 if not k or k in self.shown and k[:5] in self.shapes: continue
                 b = k[2]; o_ = o; s = self.shapes.get(k[:5])
-                if s is None: s = preview.Hairstyle(p.pack, i.number, file, a, b, o_.get('length'), o_.get('no_ears', True), not o_['bare_cats'], (o_['colour'], o_['swap'])) if i.kind == 'hair' else preview.Face(p.pack, file, a, b, o_.get('whole', False), o_.get('strength', 1.), o['side']) if i.kind == 'makeup' else preview.Tattoo(p.pack, file, a, b, project.bodies(), **o_)
+                if s is None: s = preview.Hairstyle(p.pack, i.number, file, a, b, o_.get('length'), o_.get('no_ears', True), o_['colour'], o_['swap'], not o_['bare_cats'], pal) if i.kind == 'hair' else preview.Face(p.pack, file, a, b, o_.get('whole', False), o_.get('strength', 1.), o['side']) if i.kind == 'makeup' else preview.Tattoo(p.pack, file, a, b, project.bodies(), **o_)
                 r[k] = s.items(json.loads(k[5])), getattr(s, 'state', None); shapes[k[:5]] = s
             return r, shapes
         self.l_view.setText(txt('Preparing the preview. The first time with a body, it takes about fifteen seconds.') if i.kind == 'tattoo' else txt('Preparing the preview…'))

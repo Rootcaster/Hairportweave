@@ -43,6 +43,7 @@ def _faces(have):
 
 
 class Project:
+    name = ''       # given by the user to a copy of a project
     def __init__(self, pack_path, member=None, pack=None, title=None):
         self.pack = pack or Pack(pack_path, member); self.pack.title = title or self.pack.title; self.pack_path = str(pack_path); self.edits = []; self.pos = 0; self.exports = []; self.file_path = None; self.items = []; found = self.pack.found; self.missing = []
         if not found['hair']: raise ValueError(txt('No hairstyle was found in this file.'))
@@ -97,12 +98,12 @@ class Project:
             b = re.sub(r'[^\w +-]+', ' ', self.pack.title).strip()[:60] or 'mod'; f = config.PROJECTS / f'{b}.json'; n = 2
             while f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
-        d = dict(version=config.VERSION, title=self.pack.title, source=self.pack_path, member=self.pack.internal, edits=self.edits[:self.pos], redo=self.edits[self.pos:], exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M')); config.write_whole(self.file_path, lambda w: w.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
+        d = dict(version=config.VERSION, title=self.pack.title, name=self.name, source=self.pack_path, member=self.pack.internal, edits=self.edits[:self.pos], redo=self.edits[self.pos:], exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M')); config.write_whole(self.file_path, lambda w: w.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
     @classmethod
     def open_project(c, file_path, say=lambda x: None):
         d = json.loads(Path(file_path).read_text(encoding='utf-8'))
         if not Path(d['source']).exists(): raise FileNotFoundError(2, txt('The original pack was moved or deleted'), d['source'])
-        s = c(d['source'], d.get('member'), title=d['title']); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.exports = d.get('exports', []); s.file_path = Path(file_path); known = {i.key: i for i in s.items}; real = lambda x: tuple(x) if isinstance(x, list) else x
+        s = c(d['source'], d.get('member'), title=d['title']); s.name = d.get('name', ''); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.exports = d.get('exports', []); s.file_path = Path(file_path); known = {i.key: i for i in s.items}; real = lambda x: tuple(x) if isinstance(x, list) else x
         for e in s.edits:       # a body or an option may be gone since
             e['plan'] = {k: {**v, 'to': [t for t in map(real, v['to']) if t in known[k].every()], 'from': real(v['from']) if real(v['from']) in known[k].sources else None} for k, v in e['plan'].items() if k in known}
         return s
@@ -127,7 +128,7 @@ class Project:
                 for a in i.sources:       # races the user did not keep
                     if a not in to: self._without(m, hair.key(a, h))
                 for a, l in groups.items():
-                    still = [t for t, x in mod.add_races(m, h, a, l, o['length'], step, o['no_ears'], fixes, not o['bare_cats'], (o['colour'], o['swap'])).items() if 'still' in x]
+                    still = [t for t, x in mod.add_races(m, h, a, l, o['length'], step, o['no_ears'], fixes, (o['colour'], o['swap']), not o['bare_cats']).items() if 'still' in x]
                     if still: self.notes.append(txt('{item}: some strands will not move on their own for {races}, which do not have their bones in the game.', item=i.title(), races=', '.join(txt(races.RACES[t]) for t in still)))
                 mod.ears_group(m, [t for t in to if o['bare_viera'] and t in hair.VIERA])
                 lost = [t for t in to if h not in cuts.numbers([t])]
@@ -157,11 +158,82 @@ def created_packs(d):
     return r
 
 
+def export_combined(files, number, title, dest, say=lambda x: None):
+    """Combine several hairstyle projects into one Penumbra pack with a choice menu on hairstyle `number`."""
+    import hashlib, shutil, tempfile
+    from zipfile import ZIP_DEFLATED
+    dest = Path(dest)
+    if dest.exists(): raise ValueError(txt('This file already exists. Choose another name: a pack is never replaced.'))
+    projects = [Project.open_project(f) for f in files]
+    if len(projects) < 2: raise ValueError(txt('Choose at least two projects to combine.'))
+    total = sum(max(p.chosen(), 1) for p in projects) + 1; done = 0; notes, options, packed, viera, used_names = [], [], {}, set(), set()
+    def step(t):
+        nonlocal done; done += 1; say(t)
+        if hasattr(say, 'fraction'): say.fraction = min(done / total, .98)
+    def keep_blob(raw, name):
+        n = f'{FOLDER}{hashlib.md5(raw).hexdigest()[:10]}_{name}'; packed[n] = raw; return n.replace('/', '\\')
+    for p in projects:
+        i = next((x for x in p.items if x.kind == 'hair'), None)
+        if i is None: continue
+        o = p.of(i); to = [t for t in i.every() if t in o['to']] or list(i.sources); groups = {}
+        fixes = {t: o['edits'][k] for t in to if (k := t if isinstance(t, str) else json.dumps(t, ensure_ascii=False)) in o['edits']}
+        for t in to: groups.setdefault(p.source(i, t), []).append(t)
+        m = Pack(p.pack_path, p.pack.internal); h = i.number
+        if number != h: mod.renumber(m, h, number); h = number
+        dropped = {hair.key(a, h) for a in i.sources if a not in to}
+        for a, l in groups.items():
+            still = [t for t, x in mod.add_races(m, h, a, l, o['length'], step, o['no_ears'], fixes, (o['colour'], o['swap']), not o['bare_cats']).items() if 'still' in x]
+            if still: notes.append(txt('{item}: some strands will not move on their own for {races}, which do not have their bones in the game.', item=p.name or p.title(), races=', '.join(txt(races.RACES[t]) for t in still)))
+        lost = [t for t in to if h not in cuts.numbers([t])]
+        if lost: notes.append(txt('{races} do not have hairstyle {n} in the game: choose another one for them.', races=', '.join(txt(races.RACES[t]) for t in lost), n=h))
+        viera.update(t for t in to if o['bare_viera'] and t in hair.VIERA)
+        opt_files, opt_manips = {}, []
+        for _, opt in m.options():
+            for k, v in (opt.get('Files') or {}).items():
+                if mod.norm(k) in dropped or mod.norm(v) not in m.names: continue
+                fn = m.names[mod.norm(v)]; opt_files[k] = keep_blob(m.read(fn), Path(fn).name)
+            for x in opt.get('Manipulations') or []:
+                if x not in opt_manips: opt_manips.append(x)
+        base_name = (p.name or p.title()).strip() or f'Hairstyle {len(options) + 1}'; label_name = base_name; k = 2
+        while label_name in used_names: label_name = f'{base_name} ({k})'; k += 1
+        used_names.add(label_name); options.append(dict(Name=label_name, Description='', Priority=0, Files=opt_files, FileSwaps={}, Manipulations=opt_manips))
+    if not options: raise ValueError(txt('No hairstyle was found in this file.'))
+    pack_groups = [dict(Version=0, Name=txt('Hairstyle'), Description='', Type='Single', Priority=100, DefaultSettings=0, Options=options)]
+    if viera:
+        ear_holder = Pack(projects[0].pack_path, projects[0].pack.internal); ear_files = {k: keep_blob(ear_holder.read(ear_holder.names[mod.norm(v)]), Path(k).name) for k, v in mod.hide_viera_ears(ear_holder, sorted(viera)).items()}
+        pack_groups.append(dict(Version=0, Name=txt('Ears removed'), Description='', Type='Multi', Priority=100, DefaultSettings=1, Options=[dict(Name=txt('Viera: Vanilla ears'), Description='', Priority=0, Files=ear_files, FileSwaps={}, Manipulations=[])]))
+    say(txt('Writing the pack…')); dest.parent.mkdir(parents=True, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=dest.parent, suffix='.partial'); os.close(fd)
+    try:
+        with ZipFile(tmp, 'w', ZIP_DEFLATED, compresslevel=2) as z:
+            for n, b in packed.items(): z.writestr(n, b)
+            js = lambda n, x: z.writestr(n, json.dumps(x, ensure_ascii=False, indent=2))
+            js('meta.json', dict(FileVersion=3, Name=title or txt('Hairstyle collection'), Author=f'Hairportweave {config.VERSION}', Description=f'Hairportweave {config.VERSION}', Version='1.0.0', Website='', ModTags=[]))
+            js('default_mod.json', dict(Name='', Priority=0, Files={}, FileSwaps={}, Manipulations=[]))
+            for idx, g in enumerate(pack_groups, 1): js(f'group_{idx:03}_hairportweave.json', g)
+        if os.name != 'nt': os.chmod(tmp, 0o644)
+        try: os.link(tmp, dest)
+        except FileExistsError: raise ValueError(txt('This file already exists. Choose another name: a pack is never replaced.')) from None
+        except OSError:
+            with open(dest, 'xb') as b, open(tmp, 'rb') as a: shutil.copyfileobj(a, b)
+    finally: os.unlink(tmp)
+    return dest, notes
+
+
 def forget(file_path):
-    """Take a project off the list. It is kept aside, in a folder that is not listed."""
-    f = Path(file_path); d = f.parent / 'removed'; d.mkdir(exist_ok=True); t = d / f.name; n = 2
+    """Take a project off the list. Its internal converted pack is deleted if no remaining project uses it."""
+    f = Path(file_path)
+    try: src = Path(json.loads(f.read_text(encoding='utf-8')).get('source', ''))
+    except (OSError, ValueError): src = None
+    d = f.parent / 'removed'; d.mkdir(exist_ok=True); t = d / f.name; n = 2
     while t.exists(): t = d / f'{f.stem} {n}.json'; n += 1
-    f.rename(t); return t
+    f.rename(t)
+    if src and config.CONVERTED.exists() and config.CONVERTED.resolve() in src.resolve().parents:
+        still = set()
+        for g in config.PROJECTS.glob('*.json'):
+            try: still.add(Path(json.loads(g.read_text(encoding='utf-8')).get('source', '')).resolve())
+            except (OSError, ValueError): pass
+        if src.resolve() not in still: src.unlink(missing_ok=True)
+    return t
 
 
 def forget_packs(file_path, gone):

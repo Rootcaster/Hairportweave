@@ -77,10 +77,37 @@ class Packs(English):
         names = b'chara/a_norm.tex\0hair.shpk\0\0'; raw = struct.pack('<IHHHHBBBB', 0x1030000, 0, 0, len(names), names.index(b'hair.shpk'), 1, 0, 0, 0) + bytes(4) + names + struct.pack('<4HI', 0, 0, 0, 0, 1)
         with patch.object(fit.sqpack, 'read', lambda k: raw), patch.object(fit, 'lift', lambda P, T, race: P): sims4.convert(hairstyle('Plan.package'), D / 'plan.pmp', lambda t: None)
         for m in mdl.read(mod.Mod(D / 'plan.pmp').first(fit.hair.key('0201', fit.NUMBER)))[0]: uv = m.get(4); np.testing.assert_array_equal(uv[:, :2], uv[:, 2:]); np.testing.assert_array_equal(uv[:, :2], m.get(4, 1)[:, :2])
+    def test_first_version_packs(self):
+        """Hairstyles converted by version 0.1.0 get the boxes and the second place that they did not have; the others are read as they are."""
+        from hairportweave import pack
+        names = b'chara/a_norm.tex\0hair.shpk\0\0'; raw = struct.pack('<IHHHHBBBB', 0x1030000, 0, 0, len(names), names.index(b'hair.shpk'), 1, 0, 0, 0) + bytes(4) + names + struct.pack('<4HI', 0, 0, 0, 0, 1)
+        with patch.object(fit.sqpack, 'read', lambda k: raw), patch.object(fit, 'lift', lambda P, T, race: P): sims4.convert(hairstyle('Old.package'), D / 'old.pmp', lambda t: None)
+        box = b'\1' * 32; new = mdl.read(mod.Mod(D / 'old.pmp').first(fit.hair.key('0201', fit.NUMBER)))[0]; bones = {b: box for m in new for b in m.bones}; good = mdl.write(new, bones)
+        for m in new: uv = m.get(4); uv[:, 2:] = 0; m.set(4, uv)
+        with patch.object(pack.hair, 'boxes', lambda r, n: bones):
+            self.assertIs(pack.repaired(good, '0201'), good); l, extra = mdl.read(pack.repaired(mdl.write(new), '0201'))
+        self.assertEqual(set(extra['bonebb'].values()), {box}); [np.testing.assert_array_equal(m.get(4)[:, :2], m.get(4)[:, 2:]) for m in l]
     def test_faces_left_alone(self):
         """A hairstyle pack never replaces a face, even without the ears of the Miqo'te: the player may wear a face from another mod."""
         m = type('Pack', (), dict(group=lambda *a, **k: self.fail('nothing to add for the Miqo\'te')))(); mod.ears_group(m, [])
     def test_games(self): self.assertEqual([g.key for g in games.GAMES if g.ready], ['sims4']); self.assertTrue(all(callable(g.reader().convert) for g in games.GAMES if g.ready))
+    def test_brushes_follow_the_mouse(self):
+        from hairportweave import own, retouch
+        self.assertEqual(set(own.BRUSHES), set(retouch.RUBBED))
+    def test_combined_pack_and_forget(self):
+        from hairportweave import project as hp, races
+        names = b'chara/a_norm.tex\0hair.shpk\0\0'; raw = struct.pack('<IHHHHBBBB', 0x1030000, 0, 0, len(names), names.index(b'hair.shpk'), 1, 0, 0, 0) + bytes(4) + names + struct.pack('<4HI', 0, 0, 0, 0, 1)
+        config.CONVERTED.mkdir(parents=True, exist_ok=True); config.PROJECTS.mkdir(parents=True, exist_ok=True)
+        files = []
+        with patch.object(fit.sqpack, 'read', lambda k: raw), patch.object(fit, 'lift', lambda P, T, race: P), patch.object(races, 'move', lambda P, W, b, a, c: (P, np.tile(np.eye(3), (len(P), 1, 1)))):
+            for tag in ('CutA', 'CutB'):
+                pmp = config.CONVERTED / f'{tag}.pmp'; sims4.convert(hairstyle(f'{tag}.package'), pmp, lambda t: None)
+                pr = hp.Project(pmp); pr.name = tag; files.append(pr.save_project())
+            out = D / 'combined.pmp'; dest, _ = hp.export_combined(files, 115, 'My cuts', out)
+        cm = mod.Mod(dest); self.assertEqual(cm.title, 'My cuts')
+        self.assertEqual([o['Name'] for o in cm.groups[0]['Options']], ['CutA', 'CutB'])
+        self.assertIn(fit.hair.key('0201', 115), {mod.norm(k) for k in cm.groups[0]['Options'][0]['Files']})
+        hp.forget(files[0]); self.assertFalse((config.CONVERTED / 'CutA.pmp').exists()); self.assertTrue((config.CONVERTED / 'CutB.pmp').exists())
 
 
 class Version(unittest.TestCase):

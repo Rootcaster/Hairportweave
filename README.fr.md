@@ -47,6 +47,8 @@ Le programme Windows n’est pas signé : SmartScreen peut afficher un avertisse
 6. **Place la seconde couleur**, celle des mèches de ton personnage : par mèches, sur une moitié ou du milieu aux pointes. Un pinceau en ajoute ou en retire à la main. Dans le jeu, active les mèches de ton personnage.
 7. **Exporte le pack**, importe-le dans Penumbra, puis choisis sur ton personnage la coiffure qu’il remplace.
 
+Pour réunir plusieurs coiffures dans un seul pack, ouvre **Mes projets** et clique sur **Regrouper en un seul pack…** : un menu dans Penumbra permet ensuite de choisir.
+
 Tu peux tout annuler, et tes projets s’enregistrent tout seuls.
 
 ## Limites

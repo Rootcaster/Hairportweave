@@ -20,6 +20,7 @@ class Choices(QWidget):
     def point(self, t): [n.setChecked(x == t) for x, n in self.names.items()]; self.pointed.emit(t)
     def check(self, l, on):
         self.quiet = True; [self.boxes[t].setChecked(on) for t in l]; self.quiet = False; self._sum(); self.changed.emit()
+    def tick(self, t): self.quiet = True; self.boxes[t].setChecked(True); self.quiet = False; self._sum()
     def all(self, l, h): self.check([t for _, t in l], not all(self.boxes[t].isChecked() for _, t in l))
     def _one(self, t):
         if not self.quiet: self._sum(); self.changed.emit()
@@ -70,7 +71,7 @@ class Workshop:
         elif o == 'volume': number('Distance', 'v', -30, 30, 0, 'mm', .5)
         elif o == 'grow': number('Size', 'v', -70, 150, 0, '%')
         elif o == 'spin': number('Angle', 'v', -180, 180, 0, '°')
-        elif o in retouch.RUBBED: number('Strength', 'v', 10, 100, 60 if o == 'smooth' else 100, '%', 5) if o in ('smooth', 'dye') or self.on_skin() else None; o == 'dye' and box('Take the second colour off', key='off', usual=False)
+        elif o in retouch.RUBBED: number('Strength', 'v', 10, 100, 60 if o == 'smooth' else 100, '%', 5) if o in ('smooth', 'dye') or self.on_skin() else None; o == 'dye' and box('Take the second colour off', 'off', False)
         spots = o in ('move', 'turn', 'size', 'volume', 'grow', 'spin')
         if spots:
             always = i.kind == 'tattoo' or o in ('grow', 'spin')
@@ -140,7 +141,12 @@ class Workshop:
     def keep_fixes(self, l, what):
         e = dict(self.p.of(self.item)['edits']); e.pop(key_of(self.target), None)
         if l: e[key_of(self.target)] = l
-        self.trial = None; self.record(what, edits=e); self.show_tools() if self.tool is None else None; self.show_target()
+        self.trial = None; self.record(what, edits=e, **self.with_target()); self.show_tools() if self.tool is None else None; self.show_target()
+    def with_target(self):
+        """The race that is changed gets checked: what is not checked does not go to the pack."""
+        to, t = self.p.of(self.item)['to'], self.target
+        if not t or t in to: return {}
+        self.choices.tick(t); return dict(to=[*to, t])
     def copy_fixes(self):
         i, t = self.item, self.target; race = lambda x: x if i.kind == 'hair' else x[0]; e = dict(self.p.of(i)['edits']); to = [x for x in self.p.of(i)['to'] if x != t]
         for x in to: e[key_of(x)] = retouch.for_race(self.fixes(), race(t), race(x))

@@ -1,7 +1,7 @@
 """The second colour of the hair (the highlights of the game): where it goes. The blue of the relief picture says how much of it each strand takes. Strands share the same picture, so each amount has its own copy of that picture, with its own material."""
-import re
+import hashlib, re, struct
 import numpy as np
-from . import tex, textures
+from . import textures
 # key: name
 MODES = ('strands', 'Strands'), ('left', 'Left half'), ('right', 'Right half'), ('tips', 'From the middle down'), ('none', 'Nowhere, for the brush')
 STEPS = 4       # between nothing and everything
@@ -38,8 +38,21 @@ def level(blue, c):
     """The blue of the relief picture for this amount."""
     return blue if c == OWN else 200 - np.minimum(blue, 200) if c == INVERTED else np.full_like(blue, round(255 * c / STEPS))
 def renamed(mat, c): return mat if c == OWN else mat.removesuffix('.mtrl') + f'_dye{letter(c)}.mtrl'
-def files(raw, c, get):
-    """{path: content} of the picture of this amount, and the material that uses it. raw: material of the mod. get: content of a file of the mod or of the game."""
-    p = textures.material(raw)[2].get(textures.NORMAL); q = p and p.replace('_norm.tex', f'_dye{letter(c)}.tex')       # the same length: nothing moves in the material
-    if not p or q == p or raw.count(p.encode()) != 1: return None, {}
-    a = np.asarray(textures.decode(get(p), 4096)).copy(); a[..., 2] = level(a[..., 2], c); return raw.replace(p.encode(), q.encode()), {q: tex.tex(a)}
+def of_hair(raw):
+    """Is it a material of hair? The beads and ribbons have others, which use the blue for something else."""
+    try: shader, _, maps = textures.material(raw)
+    except (struct.error, ValueError, IndexError, TypeError): return False
+    return shader == 'hair.shpk' and textures.NORMAL in maps
+def material(raw, c):
+    """(material for this amount, relief picture it used, relief picture it needs). The new name has the same length: nothing moves in the file."""
+    p = textures.material(raw)[2][textures.NORMAL]; stem = p[:-4]; k = min(8, len(stem) - stem.rfind('/') - 1); q = stem[:len(stem) - k] + hashlib.md5(f'{p} {c}'.encode()).hexdigest()[:k] + '.tex'
+    b = bytearray(raw); start = 16 + 4 * sum(raw[12:15])       # where the names are
+    for i in range(raw[12]):
+        at = start + struct.unpack_from('<H', raw, 16 + 4 * i)[0]
+        if raw[at:raw.index(b'\0', at)].decode('utf-8', 'replace').lower() == p: b[at:at + len(p.encode())] = q.encode().ljust(len(p.encode()), b'\0')
+    return bytes(b), p, q
+def picture(raw, c):
+    """The relief picture with this amount of second colour, as an array, or None if its format is unknown."""
+    a = textures.decode(raw, 4096)
+    if a is None: return None
+    a = np.array(a); a[..., 2] = level(a[..., 2], c); return a
