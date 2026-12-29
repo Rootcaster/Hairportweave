@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hairportweave
+Comment=Bring hairstyles from other games to your FFXIV character
+Comment[fr]=Apporte les coiffures d’autres jeux à ton personnage de FFXIV
+Comment[de]=Bringt Frisuren aus anderen Spielen zu deinem FFXIV-Charakter
+Exec=hairportweave %f
+Icon=io.github.rootcaster.Hairportweave
+Categories=Graphics;3DGraphics;
+Terminal=false

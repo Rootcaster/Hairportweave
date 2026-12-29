@@ -1,0 +1,82 @@
+"""Readers, placing and packs, on made-up files: nothing of any game is needed. python check_project.py"""
+import json, os, re, struct, sys, tempfile, unittest, zipfile, zlib
+from pathlib import Path
+from unittest.mock import patch
+HOME = tempfile.TemporaryDirectory(); os.environ['HAIRPORTWEAVE_HOME'] = HOME.name; sys.path.insert(0, str(Path(__file__).parent))
+import numpy as np
+from hairportweave import config, games, language, mdl, mod, textures, updates
+from hairportweave.games import fit, neutral, sims4, strands
+D = Path(HOME.name)
+
+
+def package(name, items, flag=0x5A42):
+    """A made-up package: {(kind, group, instance): bytes}."""
+    f = D / name; body, index = b'', struct.pack('<I', 0)
+    for (t, g, i), b in items.items(): z = zlib.compress(b) if flag == 0x5A42 else b; index += struct.pack('<IIIIIIIHH', t, g, i >> 32, i & 0xffffffff, 96 + len(body), len(z) | 1 << 31, len(b), flag, 1); body += z
+    h = bytearray(96); h[:4] = b'DBPF'; struct.pack_into('<I', h, 4, 2); struct.pack_into('<II', h, 36, len(items), 0); struct.pack_into('<I', h, 44, len(index)); struct.pack_into('<Q', h, 64, 96 + len(body)); f.write_bytes(bytes(h) + body + index); return f
+def mesh(P, N, UV, T, bones):
+    V = np.concatenate([np.asarray(P, '<f4').view('u1').reshape(-1, 12), np.asarray(N, '<f4').view('u1').reshape(-1, 12), np.asarray(UV, '<f4').view('u1').reshape(-1, 8), np.tile(np.array([0, 0, 0, 0, 255, 0, 0, 0], 'u1'), (len(P), 1))], 1)
+    b = struct.pack('<4I', 0, 0, len(P), 5) + b''.join(struct.pack('<IIB', *x) for x in ((1, 1, 12), (2, 1, 12), (3, 1, 8), (4, 2, 4), (5, 2, 4))) + V.tobytes() + struct.pack('<IBI', 1, 2, len(T) * 3) + np.asarray(T, '<u2').tobytes() + struct.pack(f'<I{len(bones)}I', len(bones), *bones)
+    return bytes(44) + b'GEOM' + struct.pack('<4I', 14, len(b) + 8, 0, 0) + b
+def sheet(keys):
+    b = bytes(80) + bytes([1, 0]) + bytes(4) + bytes([0, 1, 0]) + bytes([0]) + bytes([1, 0, 0, 0, 0, 0, 0]); return struct.pack('<II', 46, len(b)) + b + bytes([len(keys)]) + b''.join(struct.pack('<QII', i, g, t) for t, g, i in keys)
+def picture():
+    """Eight blocks by eight: opaque on the left, empty on the right, in the way of the game."""
+    orders = b''.join(struct.pack('<HH', 4 << 2 | 2, 4 << 2) for _ in range(8)); at = [40]; [at.append(at[-1] + n) for n in (len(orders), 32 * 4, 32 * 4, 0)]
+    return b'DXT5RLE2' + struct.pack('<4H', 32, 32, 1, 0) + struct.pack('<5i', *at) + bytes(4) + orders + struct.pack('<HH', 0xffff, 0) * 32 + bytes(4) * 32
+GEO, PIC, CAS = (sims4.GEOM, 0, 1 << 40 | 7), (sims4.PICTURE, 0, 8), (sims4.SHEET, 0, 9)
+def hairstyle(name='hair.package', **k): return package(name, {CAS: sheet([GEO, PIC]), GEO: mesh([[0, 1.8, 0], [.1, 1.8, 0], [0, 1.7, .1]], [[0, 0, 1]] * 3, [[0, 0], [.1, 0], [0, .1]], [[0, 1, 2]], [sims4._hash('b__Neck__')]), PIC: picture()}, **k)
+
+
+class English(unittest.TestCase):
+    def setUp(self): self.addCleanup(language.choose, language.code()); language.choose('en')
+
+
+class Sims4(English):
+    def test_read(self):
+        for flag in (0x5A42, 0):
+            h = sims4.read(hairstyle(flag=flag)); p, = h.parts; self.assertEqual((h.name, len(p.P), p.T.tolist(), h.picture.shape), ('hair', 3, [[0, 1, 2]], (32, 32, 4))); np.testing.assert_allclose(p.P[1], [.1, 1.8, 0], atol=1e-6)
+            self.assertEqual((h.picture[..., 3][:, :16].min(), h.picture[..., 3][:, 16:].max()), (255, 0)); self.assertTrue((p.W[:, p.bones.index(sims4.NECK)] == 1).all())
+    def test_other_files(self):
+        f = D / 'text.package'; f.write_bytes(b'hello' * 50); self.assertRaisesRegex(ValueError, 'not a package', sims4.read, f); self.assertRaisesRegex(ValueError, 'No hairstyle', sims4.read, package('empty.package', {(1, 2, 3): b'x'}))
+        self.assertRaisesRegex(ValueError, 'not known yet', sims4.read, hairstyle('odd.package', flag=0xFFFF))
+    def test_damaged(self):
+        b = hairstyle().read_bytes()
+        for n in range(97, len(b), 37):
+            f = D / 'cut.package'; f.write_bytes(b[:n]); self.assertRaises(ValueError, sims4.read, f)
+    def test_thumbnail(self): self.assertIsNone(sims4.thumbnail(hairstyle())); self.assertEqual(sims4.thumbnail(package('t.package', {(sims4.THUMBNAIL, 0, 1): b'picture'})), b'picture')
+
+
+class Strands(English):
+    def test_window(self):
+        rng = np.random.default_rng(1); self.assertEqual(strands.window(rng.random((5000, 2)) * (.5, .25)), ((0, 0), (.5, .25))); self.assertEqual(strands.window(rng.random((5000, 2))), ((0, 0), (1, 1)))
+        a = np.zeros((64, 64, 4), 'u1'); a[:16, :32] = 9; self.assertEqual(strands.crop(a, ((0, 0), (.5, .25))).shape, (16, 32, 4)); self.assertTrue((strands.crop(a, ((0, 0), (.5, .25))) == 9).all())
+    def test_maps(self):
+        """The opacity stays in place, and the light of the strands goes to the mask."""
+        x = np.arange(1024); a = np.zeros((1024, 1024, 4), 'u1'); a[..., :3] = (60 + 60 * (x // 64 % 2))[None, :, None]; a[:, :512, 3] = 255; n, m = (np.asarray(textures.decode(t, 4096)).astype(int) for t in strands.maps(a))
+        self.assertGreater(n[:, :500, 3].min(), 240); self.assertLess(n[:, 524:, 3].max(), 15); self.assertGreater(m[500, 96, 3], m[500, 32, 3] + 40)
+
+
+class Packs(English):
+    def test_split(self):
+        """More points than a mesh of FFXIV can hold: several meshes, the same triangles."""
+        n = 100; P = np.random.default_rng(2).random((n * 3, 3)); T = np.arange(n * 3).reshape(-1, 3); p = neutral.Part(P, P, P[:, :2], T, ('j_kao',), np.ones((n * 3, 1))); l = fit._split(p, 60); self.assertTrue(len(l) > 1 and all(len(q.P) <= 60 for q in l)); np.testing.assert_array_equal(np.concatenate([q.P[q.T] for q in l]), P[T])
+    def test_whole_conversion(self):
+        """From a made-up package to a pack that can be read again, with a made-up material and without the heads of the game."""
+        names = b'chara/a_norm.tex\0hair.shpk\0\0'; raw = struct.pack('<IHHHHBBBB', 0x1030000, 0, 0, len(names), names.index(b'hair.shpk'), 1, 0, 0, 0) + bytes(4) + names + struct.pack('<4HI', 0, 0, 0, 0, 1); said = []
+        with patch.object(fit.sqpack, 'read', lambda k: raw), patch.object(fit, 'lift', lambda P, T, race: P): sims4.convert(hairstyle('My hair.package'), D / 'made.pmp', said.append)
+        m = mod.Mod(D / 'made.pmp'); self.assertEqual(m.contents()['hair'], {fit.NUMBER: {'0101', '0201'}}); self.assertEqual(m.title, 'My hair'); self.assertTrue(said)
+        r = mdl.read(m.first(fit.hair.key('0201', fit.NUMBER))); self.assertTrue(r)
+    def test_games(self): self.assertEqual([g.key for g in games.GAMES if g.ready], ['sims4']); self.assertTrue(all(callable(g.reader().convert) for g in games.GAMES if g.ready))
+
+
+class Version(unittest.TestCase):
+    def test_notes_of_this_version(self):
+        """Every version has its patch notes in the three languages, shown by GitHub on its page, and its place in the changelog and in the application sheet."""
+        d = Path(__file__).parent; s = (d / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}'); self.assertIsNotNone(updates.version_key(config.VERSION))
+        for l in ('English', 'Français', 'Deutsch'): self.assertIn('\n- ', s.split(f'\n## {l}\n')[1].split('\n## ')[0], l)
+        self.assertIn(f'version="{config.VERSION.replace("-", "~")}"', (d / 'packaging' / 'io.github.rootcaster.Hairportweave.metainfo.xml').read_text(encoding='utf-8'))
+        c = (d / 'CHANGELOG.md').read_text(encoding='utf-8'); self.assertEqual(re.findall(r'(?m)^## \[(\d[^]]*)\]', c)[0], config.VERSION); self.assertIn(f'\n[{config.VERSION}]: ', c)
+
+
+if __name__ == '__main__': unittest.main()

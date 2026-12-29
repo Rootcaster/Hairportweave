@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.rootcaster.Hairportweave</id>
+  <name>Hairportweave</name>
+  <summary>Bring hairstyles from other games to your FFXIV character</summary>
+  <summary xml:lang="fr">Apporte les coiffures d’autres jeux à ton personnage de FFXIV</summary>
+  <summary xml:lang="de">Bringt Frisuren aus anderen Spielen zu deinem FFXIV-Charakter</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.rootcaster"><name>RootCaster</name></developer>
+  <description><p>Takes a hairstyle made for The Sims 4, places it on a head of FFXIV, fits it to every race, women and men, with a 3D preview and tools to correct it, and creates a Penumbra pack. Other games will follow. Still in development.</p></description>
+  <launchable type="desktop-id">io.github.rootcaster.Hairportweave.desktop</launchable>
+  <url type="homepage">https://github.com/Rootcaster/Hairportweave</url>
+  <url type="bugtracker">https://github.com/Rootcaster/Hairportweave/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-29" type="stable"/>
+  </releases>
+</component>
