@@ -4,7 +4,7 @@ import argparse, os, sys
 
 def _arguments():
     p = argparse.ArgumentParser(prog='hairportweave', description='Brings hairstyles from other games to FFXIV.')
-    p.add_argument('file', nargs='?', help='hairstyle to open (.package of The Sims 4)'); p.add_argument('--lang', choices=('en', 'fr', 'de')); p.add_argument('--self-test', action='store_true', help='check that the program is complete'); p.add_argument('--log', help='write messages to this file')
+    p.add_argument('file', nargs='?', help='hairstyle to open (.package of The Sims 4)'); p.add_argument('--lang', choices=('en', 'fr', 'de')); p.add_argument('--try-display', type=int, help=argparse.SUPPRESS); p.add_argument('--self-test', action='store_true', help='check that the program is complete'); p.add_argument('--log', help='write messages to this file')
     return p.parse_args()
 
 
@@ -20,11 +20,16 @@ def main():
     a = _arguments()
     if a.log: sys.stdout = sys.stderr = open(a.log, 'w', encoding='utf-8', buffering=1)
     if a.log: import faulthandler; faulthandler.enable(sys.stderr)                               # leave a trace after a hard crash
+    if a.try_display: from hairportweave import gl_linux; return gl_linux.try_display(a.try_display)
     if hasattr(os, 'nice'): os.nice(5)
     from hairportweave import config, language
     language.choose(a.lang or config.read_data().get('language') or language.system_language())
-    if a.self_test: from hairportweave.self_check import self_check; return self_check()
+    if a.self_test:
+        from hairportweave import gl_linux; from hairportweave.self_check import self_check
+        gl_linux.choose(); return self_check()
     if a.lang: config.remember(language=a.lang)
+    from hairportweave import gl_linux
+    if not gl_linux.choose(): return gl_linux.explain(a.lang)
     from hairportweave.interface import main as open_project
     return open_project(a.file, a.lang)
 

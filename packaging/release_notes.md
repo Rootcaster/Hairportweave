@@ -1,16 +1,16 @@
-# Patch notes · 0.5.0
+# Patch notes · 0.5.1
 
 ## English
 
-- **Long hair swings.** Long hairstyles from The Sims 4 now move, with the bones of a hairstyle of the game. Short cuts still follow the head. Convert your hairstyles again to get it.
-- **Hair keeps its movement.** A hairstyle that brings its own moving bones became rigid when it was given to another race or moved to another number.
+- **Black window on Linux with an NVIDIA card.** Under Wayland, the program asked the driver for the wrong kind of OpenGL and nothing was drawn. It now opens normally.
+- **When the 3D display is refused.** On Linux, the program tries other ways of drawing before it opens. If none works, a message says what to check.
 
 ## Français
 
-- **Les cheveux longs se balancent.** Les coiffures longues des Sims 4 bougent maintenant, avec les os d’une coiffure du jeu. Les coupes courtes suivent toujours la tête. Convertis de nouveau tes coiffures pour en profiter.
-- **Les cheveux gardent leur mouvement.** Une coiffure qui apporte ses propres os mobiles devenait rigide en changeant de race ou de numéro.
+- **Fenêtre noire sous Linux avec une carte NVIDIA.** Sous Wayland, le programme demandait au pilote le mauvais type d’OpenGL, et rien ne s’affichait. Il s’ouvre maintenant normalement.
+- **Quand l’affichage 3D est refusé.** Sous Linux, le programme essaie d’autres façons de dessiner avant de s’ouvrir. Si aucune ne marche, un message dit quoi vérifier.
 
 ## Deutsch
 
-- **Lange Haare schwingen.** Lange Frisuren aus Die Sims 4 bewegen sich jetzt, mit den Knochen einer Frisur des Spiels. Kurze Schnitte folgen weiter dem Kopf. Wandle deine Frisuren neu um, um das zu bekommen.
-- **Haare behalten ihre Bewegung.** Eine Frisur mit eigenen beweglichen Knochen wurde steif, wenn sie an ein anderes Volk oder eine andere Nummer ging.
+- **Schwarzes Fenster unter Linux mit einer NVIDIA-Karte.** Unter Wayland verlangte das Programm vom Treiber die falsche Art von OpenGL, und nichts wurde gezeichnet. Es öffnet sich jetzt normal.
+- **Wenn die 3D-Anzeige verweigert wird.** Unter Linux probiert das Programm vor dem Öffnen andere Wege zum Zeichnen. Funktioniert keiner, sagt eine Meldung, was zu prüfen ist.

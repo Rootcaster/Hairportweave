@@ -6,6 +6,13 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-30
+
+### Fixed
+
+- On Linux, the window stayed black under Wayland with an NVIDIA graphics card: the program now asks for desktop OpenGL, not OpenGL ES.
+- On Linux, when the graphics driver refuses OpenGL 3.3, the program tries OpenGL 3.0, X11, then software drawing. If nothing works, a message says so.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added
@@ -76,7 +83,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Tools to correct the hairstyle of each race, length setting, choice of the hairstyle replaced, 3D preview.
 - Cyberpunk 2077 and Baldur’s Gate 3 announced in the menu, not available yet.
 
-[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.3.0
