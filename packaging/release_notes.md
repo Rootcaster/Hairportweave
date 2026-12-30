@@ -1,22 +1,16 @@
-# Patch notes · 0.4.0
+# Patch notes · 0.5.0
 
 ## English
 
-- **Colour eraser.** Beside the colour brush: rub the hair to take the second colour off. It replaces the “Take the second colour off” box.
-- **Paint bucket.** Click a strand to give it the second colour, or to take it off. On the hairstyles of the game, a click often colours a larger part.
-- **Reading mods.** Some models stopped the program with “index … is out of bounds”. They now open.
-- **Memory.** A very dense hairstyle takes less of it, with the same result.
+- **Long hair swings.** Long hairstyles from The Sims 4 now move, with the bones of a hairstyle of the game. Short cuts still follow the head. Convert your hairstyles again to get it.
+- **Hair keeps its movement.** A hairstyle that brings its own moving bones became rigid when it was given to another race or moved to another number.
 
 ## Français
 
-- **Gomme de couleur.** À côté du pinceau de couleur : frotte les cheveux pour enlever la seconde couleur. Elle remplace la case qui l’enlevait avec le pinceau.
-- **Pot de peinture.** Clique sur une mèche pour lui donner la seconde couleur, ou pour l’enlever. Sur les coiffures du jeu, un clic colore souvent une plus grande partie.
-- **Lecture des mods.** Certains modèles arrêtaient le programme avec « index … is out of bounds ». Ils s’ouvrent maintenant.
-- **Mémoire.** Une coiffure très dense en prend moins, avec le même résultat.
+- **Les cheveux longs se balancent.** Les coiffures longues des Sims 4 bougent maintenant, avec les os d’une coiffure du jeu. Les coupes courtes suivent toujours la tête. Convertis de nouveau tes coiffures pour en profiter.
+- **Les cheveux gardent leur mouvement.** Une coiffure qui apporte ses propres os mobiles devenait rigide en changeant de race ou de numéro.
 
 ## Deutsch
 
-- **Farbradierer.** Neben dem Farbpinsel: Reib über das Haar, um die zweite Farbe zu entfernen. Er ersetzt das Kästchen, das sie mit dem Pinsel entfernte.
-- **Farbeimer.** Klick auf eine Strähne, um ihr die zweite Farbe zu geben oder sie zu entfernen. Bei Frisuren des Spiels färbt ein Klick oft einen größeren Teil.
-- **Mods lesen.** Manche Modelle stoppten das Programm mit „index … is out of bounds“. Sie lassen sich jetzt öffnen.
-- **Speicher.** Eine sehr dichte Frisur braucht weniger davon, mit demselben Ergebnis.
+- **Lange Haare schwingen.** Lange Frisuren aus Die Sims 4 bewegen sich jetzt, mit den Knochen einer Frisur des Spiels. Kurze Schnitte folgen weiter dem Kopf. Wandle deine Frisuren neu um, um das zu bekommen.
+- **Haare behalten ihre Bewegung.** Eine Frisur mit eigenen beweglichen Knochen wurde steif, wenn sie an ein anderes Volk oder eine andere Nummer ging.
