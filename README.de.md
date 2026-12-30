@@ -53,7 +53,7 @@ Alles lässt sich rückgängig machen, und deine Projekte werden von selbst gesp
 
 ## Grenzen
 
-- Die Strähnen folgen Kopf, Hals und oberem Rücken. Sie schwingen nicht von selbst.
+- Lange Haare schwingen mit den Knochen einer Frisur des Spiels, nicht mit einer eigenen Bewegung für jeden Schnitt. Kurze Schnitte folgen dem Kopf.
 - Perlen und Haargummis nehmen die Haarfarbe an.
 - Haare können durch Hüte ragen.
 - Rasierte Seiten, die auf die Haut des Sims gemalt sind, werden nicht übernommen.

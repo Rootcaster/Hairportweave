@@ -53,7 +53,7 @@ Tu peux tout annuler, et tes projets s’enregistrent tout seuls.
 
 ## Limites
 
-- Les mèches suivent la tête, le cou et le haut du dos. Elles ne se balancent pas toutes seules.
+- Les cheveux longs se balancent avec les os d’une coiffure du jeu, pas avec un mouvement propre à chaque coupe. Les coupes courtes suivent la tête.
 - Les perles et les élastiques prennent la couleur des cheveux.
 - Les cheveux peuvent traverser les chapeaux.
 - Les côtés rasés peints sur la peau du Sim ne sont pas repris.

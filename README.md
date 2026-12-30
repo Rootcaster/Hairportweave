@@ -53,7 +53,7 @@ You can undo everything, and your projects are saved by themselves.
 
 ## Limits
 
-- The strands follow the head, the neck and the top of the back. They do not swing on their own.
+- Long hair swings with the bones of a hairstyle of the game, not with a movement made for each cut. Short cuts follow the head.
 - Beads and hair ties take the colour of the hair.
 - Hair can go through hats.
 - Shaved sides painted on the skin of the Sim are not taken.
