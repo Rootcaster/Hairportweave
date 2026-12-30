@@ -6,6 +6,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
 ### Added
 
 - “Colour eraser”, beside the colour brush: rub the hair to take the second colour off. It works on what you point at, even on the large triangles of the hairstyles of the game. It replaces the box “Take the second colour off” of the brush. Projects already saved do not change.
@@ -64,7 +66,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - Tools to correct the hairstyle of each race, length setting, choice of the hairstyle replaced, 3D preview.
 - Cyberpunk 2077 and Baldur’s Gate 3 announced in the menu, not available yet.
 
-[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Rootcaster/Hairportweave/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Rootcaster/Hairportweave/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Rootcaster/Hairportweave/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Rootcaster/Hairportweave/compare/v0.1.0...v0.2.0
